@@ -41,7 +41,7 @@ print("Missing listed_date:", df["listed_date"].isna().sum())
 df = df.sort_values(by='avg_turnover', ascending=False).reset_index(drop=True)
 existing_df = df['is_old_member'] & (df.index >= int(len(df) * 0.6))
 df = df[existing_df | (df.index < int(len(df) * 0.5))]
-
+df = df[(df.index < int(len(df) * 0.5)) | (df['is_old_member'] & (df.index < int(len(df) * 0.6)))]
 
 # 
 # 
