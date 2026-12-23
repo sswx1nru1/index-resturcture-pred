@@ -3,7 +3,6 @@ import pandas as pd
 
 # clear for index universe first : if 688, 689, 300, 301, 302 cut at 2025-10-31 , else cut at 2026-07-31 unless the else avg_market_cap is top 30 
 
-# 调整期目录：data/2026-06 或 data/2026-12
 PERIOD = "data/2026-12"
 
 chinext_star_pref = ("688", "689", "300", "301", "302") 
