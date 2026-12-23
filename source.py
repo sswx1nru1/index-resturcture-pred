@@ -22,13 +22,15 @@ in_rank_others = df.index.isin(rank_others.index)
 
 cut_chinext_star = is_chinext_star & (df['listed_date'] > pd.to_datetime('2025-10-31'))
 cut_other = is_other & (df['listed_date'] > pd.to_datetime('2026-07-31')) & (~in_rank_others)
+cut_delisted = df['is_exited'].astype(str).str.upper().eq('TRUE')
 
-universe_cut = cut_chinext_star | cut_other
+universe_cut = cut_chinext_star | cut_other | cut_delisted
 
 df = df[~universe_cut]
 
 print("Cut by chinext/star:", cut_chinext_star.sum())
 print("Cut by other:", cut_other.sum())
+print("Cut delisted:", cut_delisted.sum())
 print("Missing listed_date:", df["listed_date"].isna().sum())
 
 
