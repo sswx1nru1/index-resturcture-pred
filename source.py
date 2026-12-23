@@ -3,14 +3,13 @@ import pandas as pd
 
 # clear for index universe first : if 688, 689, 300, 301, 302 cut at 2025-10-31 , else cut at 2026-07-31 unless the else avg_market_cap is top 30 
 
-PERIOD = "data/2026-12"
+# 已由 prepare_inputs.py 按 code 拼好的单期汇总表
+INPUT = "2026-12_inputs.csv"
 
 chinext_star_pref = ("688", "689", "300", "301", "302") 
 other_pref = ("600", "601", "603", "605", "000", "001", "002", "003")
 
-df = pd.read_csv(f'{PERIOD}/market_base.csv')
-list_date = pd.read_csv(f'{PERIOD}/instrument_reference.csv', usecols=['listed_date','de_listed_date', 'code'])
-df = pd.merge(df, list_date, how='left', on='code')
+df = pd.read_csv(INPUT, dtype={"code": "string"})
 df['listed_date'] = pd.to_datetime(df['listed_date'], format='%Y-%m-%d')
 
 codes = df['code'].astype(str)

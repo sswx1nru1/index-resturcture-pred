@@ -10,7 +10,10 @@ def read_table(path):
     table["code"] = table["code"].str.strip().str.upper()
     if not table["code"].str.fullmatch(r"[0-9]{6}\.[A-Z]{2}", na=False).all():
         raise ValueError(f"{path.name} 含无效证券代码")
-    return table.set_index("code", verify_integrity=True)
+    table = table.set_index("code")
+    if not table.index.is_unique:
+        raise ValueError(f"{path.name} 含重复证券代码")
+    return table
 
 
 def main():
