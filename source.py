@@ -33,7 +33,16 @@ print("Cut delisted:", cut_delisted.sum())
 print("Missing listed_date:", df["listed_date"].isna().sum())
 
 
-# 
+# now we rank by avg daily trading value 
+# make an existing_df for alr in 300 
+# existing_Df = existingdf in top 60%
+# remove lower 50% unless in existing_df
+
+df = df.sort_values(by='avg_turnover', ascending=False).reset_index(drop=True)
+existing_df = df['is_old_member'] & (df.index >= int(len(df) * 0.6))
+
+
+
 # 
 # 
 # 
