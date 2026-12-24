@@ -101,20 +101,23 @@ cap in §6.3.
 
 | Period | FP additions (we added, shouldn't) | FN additions (we missed) | FP removals (we cut, shouldn't) | FN removals (we kept, shouldn't) |
 | --- | --- | --- | --- | --- |
-| 2026-06 | 3 — 东阳光, 亨通光电, 松发股份 | 3 — rank 254–259 | 0 | 0 |
-| 2026-12 | 3 — 亨通光电, 东阳光, 香农芯创 | 3 — rank 250–252 | 1 — 中芯国际 | 1 — 中国化学 (rank 373) |
+| 2026-06 | 3 — 东阳光(227), 亨通光电(231), 松发股份(236) | 3 — 厦门钨业(254), 锐捷网络(255), 金风科技(259) | 0 | 0 |
+| 2026-12 | 3 — 亨通光电(113), 东阳光(189), 香农芯创(230) | 3 — 晶合集成(250), 电投能源(251), 桂冠电力(252) | 1 — 中芯国际(no rank) | 1 — 中国化学(373) |
 
 Why each one is wrong:
 
 - **FP additions (both periods)** — all *profitable* and high-cap; excluded only by qualitative
-  rules we can't see (violation §2.4.7 / audit §2.3.2 / committee review). 松发股份 is a timing
-  case (officially admitted in December, not June).
-- **FN additions (both periods)** — all ranked just past 240 (250–259). Our rank estimate put them
+  rules we can't see (violation §2.4.7 / audit §2.3.2 / committee review). June: 东阳光(227),
+  亨通光电(231), 松发股份(236); Dec: 亨通光电(113), 东阳光(189), 香农芯创(230). 松发股份 is a
+  timing case (officially admitted in December, not June).
+- **FN additions (both periods)** — all ranked just past 240. June: 厦门钨业(254), 锐捷网络(255),
+  金风科技(259); Dec: 晶合集成(250), 电投能源(251), 桂冠电力(252). Our rank estimate put them
   outside the entry line; the official data put them inside. Pure boundary jitter.
 - **FP removal (Dec only)** — 中芯国际, dropped because our data says its report wasn't filed yet
-  (`profit_available=False`); official kept it. A data-availability gap.
-- **FN removal (Dec only)** — 中国化学, ranked 373 but sitting just past the 30-change cap (§6.3),
-  so the final seat went to a higher-ranked candidate. Boundary jitter at the cap.
+  (`profit_available=False`); official kept it. It never receives a rank (removed at Gate 1). A
+  data-availability gap.
+- **FN removal (Dec only)** — 中国化学(373), ranked just past 360 but sitting just past the
+  30-change cap (§6.3), so the final seat went to a higher-ranked candidate. Boundary jitter at the cap.
 
 ### 3.1 2026-06 (official 19 in / 19 out)
 
@@ -150,8 +153,9 @@ full 19 removal slots instead of being capped at 15.
 
 #### Reserve
 
-- Hits 12/15. 3 extra picks (the same 3 additions we missed above — 厦门钨业, 锐捷网络, 金风科技 —
-  landing in reserve instead of the main list), 3 misses (兴业银锡, 通富微电, 环旭电子).
+- Hits 12/15. 3 extra picks (the same 3 additions we missed above — 厦门钨业(254), 锐捷网络(255),
+  金风科技(259) — landing in reserve instead of the main list), 3 misses (兴业银锡(287),
+  通富微电(288), 环旭电子(289)).
 - The reserve list is essentially "ranks 301–315", the most sensitive to ranking error; the
   remaining misses sit within a few ranks of the cutoff.
 
@@ -186,15 +190,17 @@ full 19 removal slots instead of being capped at 15.
 #### Removals: 1 false positive (FP) + 1 false negative (FN)
 
 - Extra removal (FP): **中芯国际 688981** — dropped by our "financial report not yet disclosed"
-  filter (`profit_available=False`), but retained in the official list. A data-timing/report-availability difference.
+  filter (`profit_available=False`) at Gate 1, so it never receives a rank; the official list
+  kept it. A data-timing/report-availability difference.
 - Missed removal (FN): **中国化学 601117** (rank 373) — sits just past the 30-change cap (§6.3), so
   the final seat went to a higher-ranked candidate. The other 3 previously-missed names (恒生电子,
   春秋航空, 阿特斯) now leave the index correctly under the fill-300 model.
 
 #### Reserve
 
-- Hits 11/15. 4 extra picks (电投能源, 桂冠电力, 中船特气, 晶合集成 — the first two are additions
-  we missed, landing in reserve instead), 4 misses (神火股份, 中信金属, 大唐发电, 芯联集成).
+- Hits 11/15. 4 extra picks (电投能源(251), 桂冠电力(252), 中船特气(255), 晶合集成(250) — the first
+  two are additions we missed, landing in reserve instead), 4 misses (神火股份(284), 中信金属(286),
+  大唐发电(283), 芯联集成(285)).
 
 ---
 
@@ -259,3 +265,47 @@ Corresponding rules for which we lack data:
 | Violations (filing investigation / public reprimand) | §2.4.7 | ⚠️ no data |
 | Risk-warning lifted <3 months | §2.3.3 | ⚠️ no data |
 | Delisting risk | §2.3.4 | ⚠️ no data |
+
+---
+
+## 6. Suspected "Blacklist" (Qualitative Exclusions)
+
+**Definition used here:** a *blacklist candidate* is a stock that passed **every quantitative gate**
+in our pipeline — profitable, high market cap, liquid, not suspended, no loss — yet was **excluded by
+the official list**. Since the quant rules can't explain the exclusion, the cause must be a
+*qualitative* rule (violation / audit / risk-warning / committee review) that we cannot see in our data.
+
+These are **inferences, not facts** — the actual reason lives in fields we don't have (§2.4.7 filing
+investigation, §2.3.2 audit opinion, §2.3.3/§2.3.4 risk-warning & delisting). But the *pattern* is
+strong: the same names keep passing our thresholds and keep being turned away.
+
+### Tier 1 — excluded in **both** periods (strongest evidence)
+
+These two passed the quantitative bar **two rebalances in a row** and were still never admitted. That
+repetition is the classic signature of a standing qualitative exclusion, not a one-off.
+
+| Code | Name | June rank (NP) | Dec rank (NP) | Why we suspect it |
+| --- | --- | --- | --- | --- |
+| 600487 | 亨通光电 | 231 (+25.7亿) | **113** (+61.5亿) | Very profitable and rising fast (rank 231→113), yet rejected both times. Most likely §2.4.7 (filing investigation / public reprimand within the past year) or §2.3.2 (audit disclaimer/adverse opinion). |
+| 600673 | 东阳光 | 227 (+7.1亿) | 189 (+7.0亿) | Modest but consistent profit, high cap, excluded twice. Same suspected rules as 亨通光电. |
+
+### Tier 2 — excluded in **one** period
+
+| Code | Name | Rank (NP) | Period | Why we suspect it |
+| --- | --- | --- | --- | --- |
+| 300475 | 香农芯创 | 230 (+52.9亿) | Dec only | High profit, but likely caught by a restructuring / abnormal-volatility review or a §2.3.2 audit flag this period only. |
+| 603268 | 松发股份 | 236 (+20.3亿) | June only | **Not really blacklisted** — it was *deferred*, not rejected: officially admitted in December. Most likely a committee-timing decision (e.g. pending merger/restructuring resolution) rather than a standing exclusion. |
+
+### What would confirm / refute each hypothesis
+
+| Suspected rule | Data we'd need | How to check |
+| --- | --- | --- |
+| §2.4.7 filing investigation / public reprimand | CSRC/exchange sanction list in the past 12 months | Search each name for an investigation or penalty notice dated within the lookback window. |
+| §2.3.2 audit disclaimer / adverse opinion | Annual report audit opinion | Check the latest annual report's auditor opinion; a non-standard opinion confirms it. |
+| §2.3.3 risk-warning lifted <3 months | ST/*ST un-listing date | If recently de-ST'd, it is excluded until the window passes. |
+| §2.3.4 delisting risk | Delisting-risk flag | Exchange delisting-risk announcements. |
+
+> **Bottom line:** 亨通光电 and 东阳光 are the two names we'd bet on being under a *standing*
+> qualitative exclusion — the others (香农芯创, 松发股份) look like period-specific deferrals.
+> If you can source the violation / audit-opinion / risk-warning fields, these two are the first
+> to test.
