@@ -38,7 +38,7 @@ All remaining differences stem from two categories that **cannot be reproduced f
 | 2026-12 | Reserve | 8/15 | 53.3% | 53.3% | 53.3% |
 
 Official: June 19 in / 19 out; December 30 in / 30 out; reserve list of 15 each period.
-Ours: June 15 in / 15 out; December 27 in / 27 out (capped by the number of eligible new entrants, see §3).
+Ours: June 15 in / 15 out; December 27 in / 27 out (capped by the number of eligible new entrants, see §4).
 
 > **Before/after the fix (addition precision)**: June 66.7% → **80.0%**; December 85.7% → **88.9%**.
 > The fix added §6.8 / §2.4.5 "except for STAR Market securities, loss-making securities are
@@ -48,9 +48,71 @@ Ours: June 15 in / 15 out; December 27 in / 27 out (capped by the number of elig
 
 ---
 
-## 2. Per-Name Detail
+## 2. Our Sweep Logic, Step by Step (plain English)
 
-### 2.1 2026-06 (official 19 in / 19 out)
+We push every A-share stock through **8 gates in a fixed order**. Fail a gate and you're out
+(old index members get "marked for removal" instead). Here's the whole thing in plain terms:
+
+1. **Load the universe.** Read every stock: daily turnover, market cap, net profit, listing date,
+   ST/delisting flags, and whether it's already in the index (an "old member").
+
+2. **Gate 1 — eligibility (§2.3).** Drop any stock that is ST / *ST, already delisted, listed too
+   recently (ChiNext & STAR need >1 year; everyone else >1 quarter unless already in the market's
+   top-30 by cap), or hasn't filed its financial report yet.
+
+3. **Gate 2 — suspension (§6.7).** A new stock that's suspended now — or that resumed less than
+   3 months ago after a >25-day halt — can't enter. An old member still suspended after >25 days
+   becomes a "priority removal".
+
+4. **Gate 3 — losses (§6.8).** A new candidate with negative net profit is excluded, *unless* it's
+   a STAR Market stock (688/689).
+
+5. **Gate 4 — liquidity sweep (§6.4).** Rank everyone by average daily turnover and drop the
+   bottom 50%. Old members get a lifeline: they survive if they're in the top 60%.
+
+6. **Gate 5 — rank by size.** Sort the survivors by average daily **total** market cap, largest
+   first, and hand out ranks 1, 2, 3, …
+
+7. **Gate 6 — the swap (§6.3 / §6.5).** This is where names actually change:
+   - New stocks ranked **≤240** are "eligible to enter".
+   - Old members ranked **>360** are "unprotected" (they lose their keep-me privilege).
+   - `swaps = min(# eligible-to-enter, # unprotected-old, 30)`.
+   - Remove that many unprotected old members (priority-removals first, then lowest cap).
+   - Add that many highest-cap eligible new stocks.
+   - The list always ends at exactly **300** names.
+
+8. **Gate 7 — reserve list (§8).** From what's left, take the 15 highest-cap names that aren't
+   suspended and aren't loss-excluded. That's the reserve list.
+
+**The key point:** the 240 and 360 lines are *soft*. Being on the wrong side of a line doesn't
+force anything by itself — it only labels you "eligible to enter" or "unprotected to leave".
+The number of actual changes is capped by `swaps`, which is usually limited by how many valid new
+entrants we have (not by how many old members are unprotected).
+
+---
+
+## 3. Per-Name Detail
+
+### 3.0 At a glance (FP = we got it wrong; FN = we missed it)
+
+| Period | FP additions (we added, shouldn't) | FN additions (we missed) | FP removals (we cut, shouldn't) | FN removals (we kept, shouldn't) |
+| --- | --- | --- | --- | --- |
+| 2026-06 | 3 — 东阳光, 亨通光电, 松发股份 | 7 — rank 241–259 | 0 | 4 — rank 365–375 |
+| 2026-12 | 3 — 亨通光电, 东阳光, 香农芯创 | 6 — rank 245–252 | 1 — 中芯国际 | 4 — rank 373–380 |
+
+Why each one is wrong:
+
+- **FP additions (both periods)** — all *profitable* and high-cap; excluded only by qualitative
+  rules we can't see (violation §2.4.7 / audit §2.3.2 / committee review). 松发股份 is a timing
+  case (officially admitted in December, not June).
+- **FN additions (both periods)** — all ranked just past 240 (241–259). Our rank estimate put them
+  outside the entry line; the official data put them inside. Pure boundary jitter.
+- **FP removal (Dec only)** — 中芯国际, dropped because our data says its report wasn't filed yet
+  (`profit_available=False`); official kept it. A data-availability gap.
+- **FN removals (both periods)** — all ranked just past 360 (365–380), but survived because the
+  swap count was capped at our (too-small) eligible-new pool: 15 in June, 27 in December.
+
+### 3.1 2026-06 (official 19 in / 19 out)
 
 #### Additions: 3 false positives (FP — we added, official did not)
 
@@ -103,7 +165,7 @@ Ours: June 15 in / 15 out; December 27 in / 27 out (capped by the number of elig
 
 ---
 
-### 2.2 2026-12 (official 30 in / 30 out)
+### 3.2 2026-12 (official 30 in / 30 out)
 
 #### Additions: 3 false positives (FP)
 
@@ -145,9 +207,9 @@ Ours: June 15 in / 15 out; December 27 in / 27 out (capped by the number of elig
 
 ---
 
-## 3. Root Causes (common to both periods)
+## 4. Root Causes (common to both periods)
 
-### 3.1 The swap count is determined by "eligible new entrants" (not a bug — a constraint)
+### 4.1 The swap count is determined by "eligible new entrants" (not a bug — a constraint)
 
 `swap_count = min(eligible_new, must_out, 30)`.
 
@@ -164,14 +226,14 @@ screen (liquidity, suspension, loss §6.8)**. It is always smaller than the offi
 - missed removals (borderline old members ranked 365–380, unable to be fully cleared due to
   insufficient slots).
 
-### 3.2 Boundary precision (data convention)
+### 4.2 Boundary precision (data convention)
 
 The missed additions (241–259) and missed removals (365–380) **all fall within 20 ranks outside the
 240/360 lines**. The README already notes: June caps are "reconstructed at historical points,
 forward-filled during suspension, then averaged", while December takes a straight average — both
 differ systematically from the CSI archiving convention, which is exactly where the boundary jitter comes from.
 
-### 3.3 Qualitative screens (missing data)
+### 4.3 Qualitative screens (missing data)
 
 Every extra name we picked is **profitable and high-ranked**, inexplicable from in-package fields.
 Corresponding rules for which we lack data:
@@ -184,7 +246,7 @@ Corresponding rules for which we lack data:
 
 ---
 
-## 4. Implemented vs. Unimplemented Rules
+## 5. Implemented vs. Unimplemented Rules
 
 | Rule | Source | Status |
 | --- | --- | --- |

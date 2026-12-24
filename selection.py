@@ -7,7 +7,8 @@ periods, so they are passed in as arguments:
   - §2.3  sample space (listing time, delisting, ST, financial report)
   - §6.3  replacement count generally <= 10% (<= 30 of 300)
   - §6.4  liquidity buffer (old members kept if in the top 60% by turnover)
-  - §6.5  buffer (new samples ranked <= 240 enter first, old samples ranked <= 360 retained first)
+  - §6.5  buffer (soft priority: new <= 240 enter first, old <= 360 retained first;
+           remaining seats filled by best-ranked leftover candidates)
   - §6.7  long suspension
   - §6.8  financial-loss screen (loss-making new candidates excluded, except 科创板)
   - §8    reserve list (15 = 5% of 300)
@@ -112,31 +113,61 @@ def rank_by_cap(df):
 
 
 def select(df):
-    """§6.3/§6.5 rebalancing: return the final constituents."""
+    """§6.3/§6.5 rebalancing: fill the 300 seats (not "swap N for N").
+
+    §6.5 uses 优先 ("priority"), i.e. a soft ordering, not a hard cutoff:
+      1. retain every old member ranked <= BUFFER_OLD (protected);
+      2. admit every eligible new candidate ranked <= BUFFER_NEW (priority);
+      3. fill any remaining seats with the highest-cap eligible new > BUFFER_NEW;
+      4. if still short, keep the highest-cap old members ranked > BUFFER_OLD;
+      5. cap the total number of changes at MAX_SWAPS (§6.3, <= 30).
+    """
     df = df.copy()
     is_old = df["is_old_member"]
 
-    eligible_new = (
-        (~is_old)
-        & (df["rank"] <= BUFFER_NEW)
-        & (~df["exclude_new_susp"])
-        & (~df["exclude_loss"])
-    )
-    must_out = is_old & (df["rank"] > BUFFER_OLD)
-    swaps = min(int(eligible_new.sum()), int(must_out.sum()), MAX_SWAPS)
+    eligible_new = (~is_old) & (~df["exclude_new_susp"]) & (~df["exclude_loss"])
 
-    # Old samples: §6.7 long-suspended removal-list members go first, then lowest market cap.
-    old = df[is_old].copy()
-    old["_prio"] = old["priority_remove"] & (old["rank"] > BUFFER_OLD)
-    old = (
-        old.sort_values(["_prio", "avg_market_cap"], ascending=[True, False])
-        .drop(columns="_prio")
-    )
-    # New samples: highest market cap among those eligible to enter.
-    new = df[eligible_new].sort_values("avg_market_cap", ascending=False)
+    new_priority = eligible_new & (df["rank"] <= BUFFER_NEW)
+    new_fill = eligible_new & (df["rank"] > BUFFER_NEW)
 
-    keep = old.head(N - swaps)
-    add = new.head(swaps)
+    old_protected = is_old & (df["rank"] <= BUFFER_OLD)
+    old_unprotected = is_old & (df["rank"] > BUFFER_OLD)
+
+    # Steps 1 + 2: protected old stay, priority new enter.
+    add = df[new_priority]
+    keep = df[old_protected]
+
+    # Step 3: fill remaining seats with the best new candidates ranked > 240.
+    slots = N - len(keep) - len(add)
+    add_fill = df[new_fill].sort_values("avg_market_cap", ascending=False).head(slots)
+
+    # Step 4: still short? keep the best unprotected old (long-suspended last).
+    slots = N - len(keep) - len(add) - len(add_fill)
+    if slots > 0:
+        old_fill = df[old_unprotected].copy()
+        old_fill["_prio"] = old_fill["priority_remove"]
+        keep_fill = (
+            old_fill.sort_values(["_prio", "avg_market_cap"], ascending=[True, False])
+            .drop(columns="_prio")
+            .head(slots)
+        )
+    else:
+        keep_fill = df[old_unprotected].iloc[0:0]
+
+    add = pd.concat([add, add_fill])
+    keep = pd.concat([keep, keep_fill])
+
+    # Step 5: §6.3 — cap the number of changes at MAX_SWAPS.
+    if len(add) > MAX_SWAPS:
+        add = add.sort_values("avg_market_cap", ascending=False).head(MAX_SWAPS)
+        old_pool = df[is_old].copy()
+        old_pool["_prio"] = old_pool["priority_remove"]
+        keep = (
+            old_pool.sort_values(["_prio", "avg_market_cap"], ascending=[True, False])
+            .drop(columns="_prio")
+            .head(N - len(add))
+        )
+
     return (
         pd.concat([keep, add])
         .sort_values("avg_market_cap", ascending=False)
