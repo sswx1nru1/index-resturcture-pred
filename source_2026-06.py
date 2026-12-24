@@ -4,6 +4,7 @@ import pandas as pd
 # clear for index universe first : if 688, 689, 300, 301, 302 cut at 2025-04-30 , else cut at 2026-01-30 unless the else avg_market_cap is top 30 
 
 INPUT = "2026-06_inputs.csv"
+OUTPUT = "2026-06_output.csv"
 
 chinext_star_pref = ("688", "689", "300", "301", "302") 
 other_pref = ("600", "601", "603", "605", "000", "001", "002", "003")
@@ -65,6 +66,8 @@ keep_old = old_sorted.head(300 - swaps)
 add_new = new_sorted.head(swaps)   
 
 df = pd.concat([keep_old, add_new]).sort_values(by='avg_market_cap', ascending=False).reset_index(drop=True)
+df.to_csv(OUTPUT, index=False)
+print("Saved final constituents to", OUTPUT)
 print(df)
 
 old_codes = set(old_members["code"])
