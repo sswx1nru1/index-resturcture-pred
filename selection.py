@@ -9,6 +9,7 @@ periods, so they are passed in as arguments:
   - §6.4  liquidity buffer (old members kept if in the top 60% by turnover)
   - §6.5  buffer (new samples ranked <= 240 enter first, old samples ranked <= 360 retained first)
   - §6.7  long suspension
+  - §6.8  financial-loss screen (loss-making new candidates excluded, except 科创板)
   - §8    reserve list (15 = 5% of 300)
 """
 import pandas as pd
@@ -20,6 +21,7 @@ MAX_SWAPS = 30
 
 CHINEXT_STAR_PREFS = ("688", "689", "300", "301", "302")
 OTHER_PREFS = ("600", "601", "603", "605", "000", "001", "002", "003")
+STAR_PREFS = ("688", "689")  # 科创板 (financial-loss exemption in §6.8)
 
 RESERVE_COLUMNS = [
     "code", "symbol", "rank", "avg_market_cap", "avg_turnover",
@@ -84,6 +86,17 @@ def suspension_flags(df, resume_threshold):
     return df
 
 
+def financial_loss_screen(df):
+    """§6.8 / §2.4.5: loss-making securities are not candidate new samples,
+    except 科创板 (688/689). 扣非净利润 (`profit`) is used as the proxy for
+    财务亏损."""
+    df = df.copy()
+    loss = df["profit"] < 0
+    is_star = df["code"].str.startswith(STAR_PREFS)
+    df["exclude_loss"] = (~df["is_old_member"]) & loss & (~is_star)
+    return df
+
+
 def liquidity_filter(df):
     """§6.4 liquidity: drop the bottom 50% by turnover, keep old members in the top 60%."""
     df = df.sort_values("avg_turnover", ascending=False).reset_index(drop=True)
@@ -103,7 +116,12 @@ def select(df):
     df = df.copy()
     is_old = df["is_old_member"]
 
-    eligible_new = (~is_old) & (df["rank"] <= BUFFER_NEW) & (~df["exclude_new_susp"])
+    eligible_new = (
+        (~is_old)
+        & (df["rank"] <= BUFFER_NEW)
+        & (~df["exclude_new_susp"])
+        & (~df["exclude_loss"])
+    )
     must_out = is_old & (df["rank"] > BUFFER_OLD)
     swaps = min(int(eligible_new.sum()), int(must_out.sum()), MAX_SWAPS)
 
@@ -131,6 +149,7 @@ def reserve_list(pool, constituents, n=15):
     selected = set(constituents["code"])
     reserve = pool[~pool["code"].isin(selected)].copy()
     reserve = reserve[~reserve["exclude_new_susp"]]
+    reserve = reserve[~reserve["exclude_loss"]]
     reserve = reserve.sort_values("avg_market_cap", ascending=False)
     return reserve.head(n)
 
@@ -144,6 +163,7 @@ def run(input_path, output_path, reserve_path,
 
     df = universe_cut(df, chinext_star_cutoff, other_cutoff)
     df = suspension_flags(df, resume_threshold)
+    df = financial_loss_screen(df)
     df = liquidity_filter(df)
     df = rank_by_cap(df)
 
@@ -151,7 +171,8 @@ def run(input_path, output_path, reserve_path,
     reserve = reserve_list(df, constituents)
 
     out = constituents.drop(
-        columns=["rank", "exclude_new_susp", "priority_remove"], errors="ignore"
+        columns=["rank", "exclude_new_susp", "priority_remove", "exclude_loss"],
+        errors="ignore",
     )
     out.to_csv(output_path, index=False)
     reserve[RESERVE_COLUMNS].to_csv(reserve_path, index=False)
