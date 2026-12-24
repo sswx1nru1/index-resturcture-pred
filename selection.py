@@ -1,0 +1,161 @@
+"""CSI 300 periodic rebalancing — selection logic (function version).
+
+The duplicated logic from source_2026-06.py / source_2026-12.py is extracted
+into functions; only the observation-date cutoffs differ between the two
+periods, so they are passed in as arguments:
+
+  - §2.3  sample space (listing time, delisting, ST, financial report)
+  - §6.3  replacement count generally <= 10% (<= 30 of 300)
+  - §6.4  liquidity buffer (old members kept if in the top 60% by turnover)
+  - §6.5  buffer (new samples ranked <= 240 enter first, old samples ranked <= 360 retained first)
+  - §6.7  long suspension
+  - §8    reserve list (15 = 5% of 300)
+"""
+import pandas as pd
+
+N = 300
+BUFFER_NEW = 240
+BUFFER_OLD = 360
+MAX_SWAPS = 30
+
+CHINEXT_STAR_PREFS = ("688", "689", "300", "301", "302")
+OTHER_PREFS = ("600", "601", "603", "605", "000", "001", "002", "003")
+
+RESERVE_COLUMNS = [
+    "code", "symbol", "rank", "avg_market_cap", "avg_turnover",
+    "listed_date", "type",
+]
+
+
+def _is_true(series):
+    return series.astype(str).str.upper().eq("TRUE")
+
+
+def load(path):
+    df = pd.read_csv(path, dtype={"code": "string"})
+    df["listed_date"] = pd.to_datetime(df["listed_date"], format="%Y-%m-%d")
+    return df
+
+
+def universe_cut(df, chinext_star_cutoff, other_cutoff):
+    """§2.3 sample-space filter."""
+    df = df.copy()
+    codes = df["code"].astype(str)
+    is_cs = codes.str.startswith(CHINEXT_STAR_PREFS)
+    is_other = codes.str.startswith(OTHER_PREFS)
+
+    # Other boards: keep the exception if their avg market cap is already in the
+    # top 30 market-wide, even if the listing time is insufficient.
+    top30 = df.loc[is_other].sort_values("avg_market_cap", ascending=False).head(30)
+    in_top30 = df.index.isin(top30.index)
+
+    cut_cs = is_cs & (df["listed_date"] > pd.to_datetime(chinext_star_cutoff))
+    cut_other = (
+        is_other
+        & (df["listed_date"] > pd.to_datetime(other_cutoff))
+        & (~in_top30)
+    )
+    cut_exited = _is_true(df["is_exited"])
+    cut_st = _is_true(df["is_st"]) | _is_true(df["is_st_rqdata"])
+    cut_late = df["profit_available"].astype(str).str.upper().eq("FALSE")
+
+    cut = cut_cs | cut_other | cut_exited | cut_st | cut_late
+    return df[~cut].reset_index(drop=True)
+
+
+def suspension_flags(df, resume_threshold):
+    """§6.7 long-suspension flags."""
+    df = df.copy()
+    susp_now = _is_true(df["currently_suspended"])
+    resume_after_long = pd.to_datetime(
+        df["latest_resume_after_over_25_days"], errors="coerce"
+    )
+    recent = resume_after_long > pd.to_datetime(resume_threshold)
+
+    # New samples: suspended now, or resumed < 3 months ago after a long halt -> cannot enter.
+    df["exclude_new_susp"] = (~df["is_old_member"]) & (susp_now | recent)
+    # Old samples: suspended > 25 trading days and still not resumed -> priority removal.
+    long_ongoing = (
+        susp_now
+        & (df["max_consecutive_suspension_days"].fillna(0) > 25)
+        & resume_after_long.isna()
+    )
+    df["priority_remove"] = df["is_old_member"] & long_ongoing
+    return df
+
+
+def liquidity_filter(df):
+    """§6.4 liquidity: drop the bottom 50% by turnover, keep old members in the top 60%."""
+    df = df.sort_values("avg_turnover", ascending=False).reset_index(drop=True)
+    cut50 = int(len(df) * 0.5)
+    cut60 = int(len(df) * 0.6)
+    return df[(df.index < cut50) | (df["is_old_member"] & (df.index < cut60))]
+
+
+def rank_by_cap(df):
+    df = df.sort_values("avg_market_cap", ascending=False).reset_index(drop=True)
+    df["rank"] = df.index + 1
+    return df
+
+
+def select(df):
+    """§6.3/§6.5 rebalancing: return the final constituents."""
+    df = df.copy()
+    is_old = df["is_old_member"]
+
+    eligible_new = (~is_old) & (df["rank"] <= BUFFER_NEW) & (~df["exclude_new_susp"])
+    must_out = is_old & (df["rank"] > BUFFER_OLD)
+    swaps = min(int(eligible_new.sum()), int(must_out.sum()), MAX_SWAPS)
+
+    # Old samples: §6.7 long-suspended removal-list members go first, then lowest market cap.
+    old = df[is_old].copy()
+    old["_prio"] = old["priority_remove"] & (old["rank"] > BUFFER_OLD)
+    old = (
+        old.sort_values(["_prio", "avg_market_cap"], ascending=[True, False])
+        .drop(columns="_prio")
+    )
+    # New samples: highest market cap among those eligible to enter.
+    new = df[eligible_new].sort_values("avg_market_cap", ascending=False)
+
+    keep = old.head(N - swaps)
+    add = new.head(swaps)
+    return (
+        pd.concat([keep, add])
+        .sort_values("avg_market_cap", ascending=False)
+        .reset_index(drop=True)
+    )
+
+
+def reserve_list(pool, constituents, n=15):
+    """§8 reserve list: the n highest-ranked names after the constituents."""
+    selected = set(constituents["code"])
+    reserve = pool[~pool["code"].isin(selected)].copy()
+    reserve = reserve[~reserve["exclude_new_susp"]]
+    reserve = reserve.sort_values("avg_market_cap", ascending=False)
+    return reserve.head(n)
+
+
+def run(input_path, output_path, reserve_path,
+        chinext_star_cutoff, other_cutoff, resume_threshold):
+    """Run one period: read -> select -> write constituents and reserve list.
+    Returns (constituents, reserve, n_added, n_removed)."""
+    df = load(input_path)
+    original_old = set(df.loc[df["is_old_member"], "code"])
+
+    df = universe_cut(df, chinext_star_cutoff, other_cutoff)
+    df = suspension_flags(df, resume_threshold)
+    df = liquidity_filter(df)
+    df = rank_by_cap(df)
+
+    constituents = select(df)
+    reserve = reserve_list(df, constituents)
+
+    out = constituents.drop(
+        columns=["rank", "exclude_new_susp", "priority_remove"], errors="ignore"
+    )
+    out.to_csv(output_path, index=False)
+    reserve[RESERVE_COLUMNS].to_csv(reserve_path, index=False)
+
+    added = set(constituents["code"]) - original_old
+    removed = original_old - set(constituents["code"])
+    return constituents, reserve, len(added), len(removed)
