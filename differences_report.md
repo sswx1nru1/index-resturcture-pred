@@ -1,184 +1,203 @@
-# 沪深300 调样差异汇总（对照正式公告）
+# CSI 300 Constituent Adjustment Differences (vs. Official Announcement)
 
-> 生成时间：2026-12-24。本文件汇总**两期预测与中证指数正式公告**的差异。
-> 预测逻辑见 `selection.py`；对照脚本见 `compare_official.py`；正式名单见 `official/*_adjustment.csv`。
-> 差异口径：调入（调入）、调出（调出）、备选（备选）三侧，按证券代码精确比对。
-
----
-
-## 0. 一句话结论
-
-两期预测的**定量规则**（样本空间、市值排名、缓冲区、换样上限、停牌、亏损、备选）与
-《沪深300指数编制方案》《股票指数样本调整规则》**完全一致**，未发现方法论错误。
-
-剩余差异全部来自两类**无法用包内字段复现**的因素：
-
-1. **边界数据精度**——漏掉的名字几乎都卡在 240 / 360 名缓冲区线附近（±20 名），
-   是日均市值/成交额的归档口径差异（README 已说明 6 月用"历史时点重建+前值填充取均值"，
-   12 月直接取均值）造成的几个位次摇摆。
-2. **定性筛选项**——多选进去的名字都是**盈利**且市值靠前，但被正式名单剔除，
-   对应规则里无法用数据核验的 §2.4.7 违规（立案调查/公开谴责）、§2.3.2 审计意见、专家委员会审议例外。
+> Generated: 2026-12-24. This file summarizes the differences between our two-period
+> predictions and the official CSI announcement.
+> Prediction logic: `selection.py`; comparison script: `compare_official.py`; official lists: `official/*_adjustment.csv`.
+> Scope: three sides — additions (调入), removals (调出), reserve list (备选) — matched exactly by security code.
 
 ---
 
-## 1. 总成绩单（修复 §6.8 亏损规则后）
+## 0. Bottom Line
 
-| 期次 | 侧 | 命中 | 精度 P | 召回 R | F1 |
+Our **quantitative rules** (sample universe, market-cap ranking, buffer zones, swap cap,
+suspension, loss, reserve list) are **fully consistent** with the CSI 300 Index Methodology and
+the Stock Index Sample Adjustment Rules. No methodology errors were found.
+
+All remaining differences stem from two categories that **cannot be reproduced from the fields in our package**:
+
+1. **Boundary data precision** — every missed name sits within ~±20 ranks of the 240 / 360
+   buffer lines, caused by slight rank jitter from the daily-cap/turnover archiving convention
+   (the README already notes: June uses "historical-point reconstruction + forward-fill averaging",
+   December takes a straight average).
+2. **Qualitative screens** — every extra name we selected is **profitable** and high-cap but was
+   excluded by the official list. These correspond to rules we cannot verify from the data:
+   §2.4.7 violations (filing investigation / public reprimand), §2.3.2 audit opinions, and
+   committee-review exceptions.
+
+---
+
+## 1. Overall Scorecard (after fixing the §6.8 loss rule)
+
+| Period | Side | Hits | Precision P | Recall R | F1 |
 | --- | --- | --- | --- | --- | --- |
-| 2026-06 | 调入 | 12/15 | 80.0% | 63.2% | 70.6% |
-| 2026-06 | 调出 | 15/15 | 100.0% | 78.9% | 88.2% |
-| 2026-06 | 备选 | 8/15 | 53.3% | 53.3% | 53.3% |
-| 2026-12 | 调入 | 24/27 | 88.9% | 80.0% | 84.2% |
-| 2026-12 | 调出 | 26/27 | 96.3% | 86.7% | 91.2% |
-| 2026-12 | 备选 | 8/15 | 53.3% | 53.3% | 53.3% |
+| 2026-06 | Additions | 12/15 | 80.0% | 63.2% | 70.6% |
+| 2026-06 | Removals | 15/15 | 100.0% | 78.9% | 88.2% |
+| 2026-06 | Reserve | 8/15 | 53.3% | 53.3% | 53.3% |
+| 2026-12 | Additions | 24/27 | 88.9% | 80.0% | 84.2% |
+| 2026-12 | Removals | 26/27 | 96.3% | 86.7% | 91.2% |
+| 2026-12 | Reserve | 8/15 | 53.3% | 53.3% | 53.3% |
 
-正式公告：6 月 19 进 19 出；12 月 30 进 30 出；备选各 15 只。
-我们：6 月 15 进 15 出；12 月 27 进 27 出（受"新进样本数量"约束，见 §3）。
+Official: June 19 in / 19 out; December 30 in / 30 out; reserve list of 15 each period.
+Ours: June 15 in / 15 out; December 27 in / 27 out (capped by the number of eligible new entrants, see §3).
 
-> **修复前后对照（调入精度）**：6 月 66.7% → **80.0%**；12 月 85.7% → **88.9%**。
-> 修复内容：补上 §6.8 / §2.4.5「除科创板外，财务亏损证券不列为候选新样本」，
-> 用 `profit`（扣非净利润）代理"财务亏损"，科创板（688/689）豁免。
-> 修复后消除的多选：江淮汽车(600418，两期)、三安光电(600703，6月)、宏桥控股(002379，6月)。
+> **Before/after the fix (addition precision)**: June 66.7% → **80.0%**; December 85.7% → **88.9%**.
+> The fix added §6.8 / §2.4.5 "except for STAR Market securities, loss-making securities are
+> not listed as candidate new entrants", using `profit` (deducted non-recurring net profit) as the
+> proxy for "loss", with STAR Market (688/689) exempted.
+> False additions eliminated by the fix: 江淮汽车 (600418, both periods), 三安光电 (600703, June), 宏桥控股 (002379, June).
 
 ---
 
-## 2. 逐只差异明细
+## 2. Per-Name Detail
 
-### 2.1 2026-06（正式 19 进 / 19 出）
+### 2.1 2026-06 (official 19 in / 19 out)
 
-#### 调入：我们多选了 3 只（FP，正式未调入）
+#### Additions: 3 false positives (FP — we added, official did not)
 
-| 代码 | 名称 | 排名 | 日均市值 | 扣非净利润 | 疑似原因 |
+| Code | Name | Rank | Avg cap | Deducted NP | Suspected cause |
 | --- | --- | --- | --- | --- | --- |
-| 600673 | 东阳光 | 227 | 672亿 | +7.1亿 | 定性（违规/审计/审议） |
-| 600487 | 亨通光电 | 231 | 664亿 | +25.7亿 | 定性（违规/审计/审议） |
-| 603268 | 松发股份 | 236 | 657亿 | +20.3亿 | 定性；12月才被正式纳入（时机） |
+| 600673 | 东阳光 | 227 | 672亿 | +7.1亿 | Qualitative (violation/audit/review) |
+| 600487 | 亨通光电 | 231 | 664亿 | +25.7亿 | Qualitative (violation/audit/review) |
+| 603268 | 松发股份 | 236 | 657亿 | +20.3亿 | Qualitative; officially added only in Dec (timing) |
 
-> 三者均**盈利**且排名在 240 之内，仅凭包内字段无法解释被剔除——属于 §2.4.7/§2.3.2 等定性规则。
+> All three are **profitable** and ranked within 240, so their exclusion cannot be explained by
+> in-package fields — they fall under qualitative rules like §2.4.7 / §2.3.2.
 
-#### 调入：我们漏掉 7 只（FN，正式已调入）
+#### Additions: 7 false negatives (FN — official added, we missed)
 
-| 代码 | 名称 | 排名 | 日均市值 | 说明 |
+| Code | Name | Rank | Avg cap | Note |
 | --- | --- | --- | --- | --- |
-| 600118 | 中国卫星 | 241 | 641亿 | 紧贴 240 线 |
-| 000657 | 中钨高新 | 242 | 641亿 | 紧贴 240 线 |
-| 688183 | 生益电子 | 244 | 632亿 | 科创板 |
+| 600118 | 中国卫星 | 241 | 641亿 | right at the 240 line |
+| 000657 | 中钨高新 | 242 | 641亿 | right at the 240 line |
+| 688183 | 生益电子 | 244 | 632亿 | STAR |
 | 002532 | 天山铝业 | 252 | 604亿 | |
 | 600549 | 厦门钨业 | 254 | 601亿 | |
-| 301165 | 锐捷网络 | 255 | 601亿 | 创业板 |
+| 301165 | 锐捷网络 | 255 | 601亿 | ChiNext |
 | 002202 | 金风科技 | 259 | 594亿 | |
 
-> 全部排名 **241–259**，就在 240 缓冲区线外侧。是数据口径造成的几个位次差，非逻辑错误。
+> All ranked **241–259**, just outside the 240 buffer line. This is a few-rank shift from data
+> convention, not a logic error.
 
-#### 调出：我们漏掉 4 只（FN，正式已调出）
+#### Removals: 4 false negatives (FN — official removed, we missed)
 
-| 代码 | 名称 | 排名 | 日均市值 | 说明 |
+| Code | Name | Rank | Avg cap | Note |
 | --- | --- | --- | --- | --- |
-| 000786 | 北新建材 | 365 | 444亿 | 排名 360 之外，本应调出 |
-| 002601 | 龙佰集团 | 371 | 439亿 | 同上 |
-| 002252 | 上海莱士 | 372 | 436亿 | 同上 |
-| 601808 | 中海油服 | 375 | 434亿 | 同上 |
+| 000786 | 北新建材 | 365 | 444亿 | rank > 360, should have been removed |
+| 002601 | 龙佰集团 | 371 | 439亿 | same |
+| 002252 | 上海莱士 | 372 | 436亿 | same |
+| 601808 | 中海油服 | 375 | 434亿 | same |
 
-> 这 4 只排名 **365–375**，都在 360 缓冲区线之外（本应列入 `must_out`）。它们未被调出的
-> **唯一原因**是：当期合格新样本只有 15 只（`eligible_new=15`），换样数被限制在 15，
-> 而 4 只低成交额老样本（华利集团、宁沪高速、青岛港、公牛集团）已先被 §6.4 成交额过滤剔除，
-> 于是 15 个换样名额只够换掉 11 只 360 线外的老样本，这 4 只市值最高的"边缘老样本"得以保留。
+> These 4 are ranked **365–375**, all outside the 360 buffer line (i.e. they belong in `must_out`).
+> The **only reason** they were not removed: only 15 eligible new entrants existed that period
+> (`eligible_new=15`), so the swap count was capped at 15. Meanwhile 4 low-turnover old members
+> (华利集团, 宁沪高速, 青岛港, 公牛集团) had already been dropped by the §6.4 turnover filter,
+> so the 15 swap slots only sufficed to replace 11 of the beyond-360 old members — the 4
+> highest-cap "borderline old members" above survived.
 
-#### 备选
+#### Reserve
 
-- 命中 8/15。多选 7 只（即上面调入漏掉的 7 只，落到备选而非调入），漏 7 只（兴业银锡、中材科技、通富微电、卧龙电驱、张江高科、中信金属、环旭电子）。
-- 备选命中率低是**边界效应**的集中体现：备选名单本质是"第 301–315 名"，对排名误差最敏感。
+- Hits 8/15. 7 extra picks (the same 7 additions we missed above, landing in reserve instead of
+  the main list), 7 misses (兴业银锡, 中材科技, 通富微电, 卧龙电驱, 张江高科, 中信金属, 环旭电子).
+- The low reserve hit rate is the concentrated expression of the **boundary effect**: the reserve
+  list is essentially "ranks 301–315", the most sensitive to ranking error.
 
 ---
 
-### 2.2 2026-12（正式 30 进 / 30 出）
+### 2.2 2026-12 (official 30 in / 30 out)
 
-#### 调入：我们多选了 3 只（FP）
+#### Additions: 3 false positives (FP)
 
-| 代码 | 名称 | 排名 | 日均市值 | 扣非净利润 | 疑似原因 |
+| Code | Name | Rank | Avg cap | Deducted NP | Suspected cause |
 | --- | --- | --- | --- | --- | --- |
-| 600487 | 亨通光电 | 113 | 1319亿 | +61.5亿 | 定性（两期均被拒，盈利+高市值） |
-| 600673 | 东阳光 | 189 | 918亿 | +7.0亿 | 定性（两期均被拒） |
-| 300475 | 香农芯创 | 230 | 776亿 | +52.9亿 | 定性（重组/异常波动） |
+| 600487 | 亨通光电 | 113 | 1319亿 | +61.5亿 | Qualitative (rejected both periods despite profit + high cap) |
+| 600673 | 东阳光 | 189 | 918亿 | +7.0亿 | Qualitative (rejected both periods) |
+| 300475 | 香农芯创 | 230 | 776亿 | +52.9亿 | Qualitative (restructuring / abnormal volatility) |
 
-> 三者均盈利，市值极高。亨通光电(600487)、东阳光(600673) **连续两期**通过量化门槛却始终未入，
-> 是 §2.4.7 违规 / §2.3.2 审计意见 / 审议例外的典型信号。
+> All three are profitable with very high caps. 亨通光电 (600487) and 东阳光 (600673) passed the
+> quantitative threshold **two periods in a row** yet were never admitted — a classic signal of
+> §2.4.7 violation / §2.3.2 audit opinion / committee-review exception.
 
-#### 调入：我们漏掉 6 只（FN）
+#### Additions: 6 false negatives (FN)
 
-| 代码 | 名称 | 排名 | 日均市值 | 说明 |
+| Code | Name | Rank | Avg cap | Note |
 | --- | --- | --- | --- | --- |
-| 603228 | 景旺电子 | 245 | 741亿 | 紧贴 240 线 |
-| 601168 | 西部矿业 | 247 | 738亿 | 紧贴 240 线 |
-| 301526 | 国际复材 | 248 | 738亿 | 创业板 |
-| 688249 | 晶合集成 | 250 | 736亿 | 科创板 |
+| 603228 | 景旺电子 | 245 | 741亿 | right at the 240 line |
+| 601168 | 西部矿业 | 247 | 738亿 | right at the 240 line |
+| 301526 | 国际复材 | 248 | 738亿 | ChiNext |
+| 688249 | 晶合集成 | 250 | 736亿 | STAR |
 | 002128 | 电投能源 | 251 | 735亿 | |
 | 600236 | 桂冠电力 | 252 | 733亿 | |
 
-> 全部排名 **245–252**，就在 240 线外侧。与 6 月漏掉的 7 只是同一类边界问题。
+> All ranked **245–252**, just outside the 240 line. Same boundary issue as June's 7 misses.
 
-#### 调出：我们多调 1 只（FP）+ 漏调 4 只（FN）
+#### Removals: 1 false positive (FP) + 4 false negatives (FN)
 
-- 多调（FP）：**中芯国际 688981** —— 被我们的"未按期披露财报"（`profit_available=False`）过滤剔除，
-  但正式名单保留。属数据时点/财报可得性差异。
-- 漏调（FN，排名均 >360）：恒生电子(600570, 374)、春秋航空(601021, 379)、中国化学(601117, 373)、
-  阿特斯(688472, 380)。与 6 月同理：`eligible_new=27` < 正式 30，换样名额不足，边缘老样本得以保留。
+- Extra removal (FP): **中芯国际 688981** — dropped by our "financial report not yet disclosed"
+  filter (`profit_available=False`), but retained in the official list. A data-timing/report-availability difference.
+- Missed removals (FN, all ranked >360): 恒生电子 (600570, 374), 春秋航空 (601021, 379), 中国化学 (601117, 373),
+  阿特斯 (688472, 380). Same as June: `eligible_new=27` < official 30, so swap slots ran short and
+  the borderline old members survived.
 
-#### 备选
+#### Reserve
 
-- 命中 8/15。多选 7 只（电投能源、国际复材、桂冠电力、西部矿业、景旺电子、中船特气、晶合集成），
-  漏 7 只（神火股份、海思科、中信金属、大唐发电、红板科技、燕东微、芯联集成）。
+- Hits 8/15. 7 extra picks (电投能源, 国际复材, 桂冠电力, 西部矿业, 景旺电子, 中船特气, 晶合集成),
+  7 misses (神火股份, 海思科, 中信金属, 大唐发电, 红板科技, 燕东微, 芯联集成).
 
 ---
 
-## 3. 差异根因（两期共通）
+## 3. Root Causes (common to both periods)
 
-### 3.1 换样名额由"合格新样本数"决定（不是 bug，是约束）
+### 3.1 The swap count is determined by "eligible new entrants" (not a bug — a constraint)
 
-`换样数 = min(合格新样本数, 需调出的老样本数, 30)`。
+`swap_count = min(eligible_new, must_out, 30)`.
 
-| 期次 | 合格新样本 `eligible_new` | 需调出老样本 `must_out` | 实际换样 | 正式调入 |
+| Period | Eligible new `eligible_new` | Must-remove old `must_out` | Actual swaps | Official additions |
 | --- | --- | --- | --- | --- |
 | 2026-06 | **15** | 15 | 15 | 19 |
 | 2026-12 | **27** | 33 | 27 | 30 |
 
-关键点：`eligible_new` 是我们**排名 ≤240 且通过流动性、停牌、亏损(§6.8) 全部量化筛选**的候选数。
-它始终小于正式调入数（15<19、27<30），因此**换样数被卡在上限**，连带导致：
+Key point: `eligible_new` is our count of candidates **ranked ≤240 that pass every quantitative
+screen (liquidity, suspension, loss §6.8)**. It is always smaller than the official addition count
+(15<19, 27<30), so the **swap count gets pinned at the cap**, which cascades into:
 
-- 调入漏掉（排名 241–259 的边界候选）；
-- 调出漏掉（排名 365–380 的边缘老样本，因名额不足无法全部清出）。
+- missed additions (boundary candidates ranked 241–259);
+- missed removals (borderline old members ranked 365–380, unable to be fully cleared due to
+  insufficient slots).
 
-### 3.2 边界精度（数据口径）
+### 3.2 Boundary precision (data convention)
 
-漏掉的调入（241–259）与漏掉的调出（365–380）**全部落在 240/360 线外侧 20 名以内**。
-README 已注明：6 月市值表"按历史时点重建、停牌前值填充再取均值"，12 月"直接取均值"，
-两者与中证归档口径存在系统性位次差，正是边界摇摆的来源。
+The missed additions (241–259) and missed removals (365–380) **all fall within 20 ranks outside the
+240/360 lines**. The README already notes: June caps are "reconstructed at historical points,
+forward-filled during suspension, then averaged", while December takes a straight average — both
+differ systematically from the CSI archiving convention, which is exactly where the boundary jitter comes from.
 
-### 3.3 定性筛选项（数据缺失）
+### 3.3 Qualitative screens (missing data)
 
-多选进去的名字**全部盈利且市值靠前**，无法用包内字段解释。对应规则但缺数据：
+Every extra name we picked is **profitable and high-ranked**, inexplicable from in-package fields.
+Corresponding rules for which we lack data:
 
-- §2.3.2 财务报告要求：审计报告被出具**无法表示意见/否定意见**、内控被出具否定意见；
-- §2.4.7 违规：过去一年**被立案调查/公开谴责**；
-- §2.3.3 撤销风险警示不足 3 个月、§2.3.4 拟退市风险；
-- 专家委员会审议例外（"除非该证券影响指数代表性"）。
+- §2.3.2 financial-report requirements: audit report issued a **disclaimer / adverse opinion**,
+  or internal-control adverse opinion;
+- §2.4.7 violations: **filing investigation / public reprimand** in the past year;
+- §2.3.3 risk-warning lifted less than 3 months ago, §2.3.4 delisting risk;
+- committee-review exceptions ("unless the security affects index representativeness").
 
 ---
 
-## 4. 已实现 vs 未实现规则清单
+## 4. Implemented vs. Unimplemented Rules
 
-| 规则 | 出处 | 状态 |
+| Rule | Source | Status |
 | --- | --- | --- |
-| 样本空间（非 ST/*ST、上市时间、退市、未披露财报） | §2.3 | ✅ |
-| 成交额前 50% 筛选 | 编制方案 §3 | ✅ |
-| 日均总市值前 300 排名 | 编制方案 §3 | ✅ |
-| 老样本成交额前 60% 参与排名 | §6.4 | ✅ |
-| 缓冲区 新≤240 / 老≤360 | §6.5 | ✅ |
-| 换样数量 ≤10%（≤30） | §6.3 | ✅ |
-| 长期停牌处理 | §6.7 | ✅ |
-| **财务亏损（除科创板）不列候选新样本** | §6.8 / §2.4.5 | ✅（本次修复） |
-| 备选名单 = 15 | §8 | ✅ |
-| 审计意见（无法表示/否定） | §2.3.2 | ⚠️ 无数据 |
-| 违规（立案调查/公开谴责） | §2.4.7 | ⚠️ 无数据 |
-| 撤销风险警示 <3 个月 | §2.3.3 | ⚠️ 无数据 |
-| 拟退市风险 | §2.3.4 | ⚠️ 无数据 |
+| Sample universe (non-ST/*ST, listing age, delisting, undisclosed reports) | §2.3 | ✅ |
+| Turnover top-50% filter | Methodology §3 | ✅ |
+| Average daily total-cap top-300 ranking | Methodology §3 | ✅ |
+| Old members' turnover top-60% enter ranking | §6.4 | ✅ |
+| Buffer zone: new ≤240 / old ≤360 | §6.5 | ✅ |
+| Swap count ≤10% (≤30) | §6.3 | ✅ |
+| Long-term suspension handling | §6.7 | ✅ |
+| **Loss-making (except STAR) not a candidate new entrant** | §6.8 / §2.4.5 | ✅ (this fix) |
+| Reserve list = 15 | §8 | ✅ |
+| Audit opinion (disclaimer/adverse) | §2.3.2 | ⚠️ no data |
+| Violations (filing investigation / public reprimand) | §2.4.7 | ⚠️ no data |
+| Risk-warning lifted <3 months | §2.3.3 | ⚠️ no data |
+| Delisting risk | §2.3.4 | ⚠️ no data |
