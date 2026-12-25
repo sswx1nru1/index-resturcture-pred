@@ -5,3 +5,4 @@ __pycache__/
 
 # 由 prepare_inputs.py 生成的汇总表（可再生）
 *_inputs.csv
+predictions/*/inputs.csv

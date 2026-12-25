@@ -53,8 +53,8 @@ for period in ("2026-06", "2026-12"):
     official = load_official(period)
 
     old = pd.read_csv(f"data/{period}/old_members.csv")
-    out = pd.read_csv(f"{period}_output.csv")
-    res = pd.read_csv(f"{period}_reserve.csv")
+    out = pd.read_csv(f"predictions/{period}/output.csv")
+    res = pd.read_csv(f"predictions/{period}/reserve.csv")
 
     old_codes = {norm(c) for c in old["code"]}
     out_codes = {norm(c) for c in out["code"]}

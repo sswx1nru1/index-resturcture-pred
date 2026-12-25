@@ -50,13 +50,13 @@ def official_final(period: str, off: dict) -> set[str]:
 
 
 def our_output(period: str) -> set[str]:
-    out = pd.read_csv(f"{period}_output.csv", dtype={"code": "string"})
+    out = pd.read_csv(f"predictions/{period}/output.csv", dtype={"code": "string"})
     return {norm(c) for c in out["code"]}
 
 
 def our_reserve(period: str) -> dict[str, int]:
     """Return {code: global_market_cap_rank} for our 15-name reserve list."""
-    res = pd.read_csv(f"{period}_reserve.csv", dtype={"code": "string"})
+    res = pd.read_csv(f"predictions/{period}/reserve.csv", dtype={"code": "string"})
     out = {}
     for i, r in res.iterrows():
         out[norm(r["code"])] = int(r["rank"])  # global rank, not position

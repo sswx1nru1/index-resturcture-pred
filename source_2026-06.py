@@ -2,16 +2,16 @@
 import selection
 
 constituents, reserve, n_added, n_removed = selection.run(
-    "2026-06_inputs.csv",
-    "2026-06_output.csv",
-    "2026-06_reserve.csv",
+    "predictions/2026-06/inputs.csv",
+    "predictions/2026-06/output.csv",
+    "predictions/2026-06/reserve.csv",
     # §2.3.1 listing-date cutoffs; §6.7 long-suspension resume cutoff
     chinext_star_cutoff="2025-04-30",
     other_cutoff="2026-01-30",
     resume_threshold="2026-01-30",
 )
 
-print("Saved final constituents to 2026-06_output.csv")
+print("Saved final constituents to predictions/2026-06/output.csv")
 print("added", n_added)
 print("removed", n_removed)
 print(constituents)

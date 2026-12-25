@@ -12,6 +12,8 @@ data/
   2023-06/ … 2025-12/   六期汇总表，六期共用 data/daily/ 日频源
   2026-06/ 2026-12/     两期汇总表，各带自己的 daily/ 窗口切片
   daily/                六期共用日频源（2022-03 ~ 2025-10）
+predictions/
+  <period>/             每期选样输入与结果：inputs.csv / output.csv / reserve.csv
 ```
 
 每期旧名单 300 只，来自相应观察日的 RQData 指数成分。六期的观察窗口、旧名单日期及财务时点见 `六期日期与覆盖.csv`。
@@ -53,12 +55,12 @@ data/2023-06 … data/2025-12 各目录提供 old_members.csv（调整前成分�
 
 ## 拼接
 
-第一阶段可从解压目录运行以下命令。脚本只负责按代码拼接，保留缺失值。
+第一阶段可从解压目录运行以下命令。脚本只负责按代码拼接，保留缺失值，输出到 predictions/<period>/inputs.csv。
 
-    python prepare_inputs.py data/2026-06 2026-06_inputs.csv
-    python prepare_inputs.py data/2026-12 2026-12_inputs.csv
+    python prepare_inputs.py data/2026-06 predictions/2026-06/inputs.csv
+    python prepare_inputs.py data/2026-12 predictions/2026-12/inputs.csv
 
-历史六期已提供合并表 inputs_merged.csv，无需再拼。
+历史六期已提供合并表 data/<period>/inputs_merged.csv，无需再拼。选样结果由 source_*.py 写入 predictions/<period>/output.csv 与 reserve.csv。
 
 ## 日频复算
 
