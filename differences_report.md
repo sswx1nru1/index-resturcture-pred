@@ -309,3 +309,6 @@ repetition is the classic signature of a standing qualitative exclusion, not a o
 > qualitative exclusion — the others (香农芯创, 松发股份) look like period-specific deferrals.
 > If you can source the violation / audit-opinion / risk-warning fields, these two are the first
 > to test.
+
+annoncement: backuplist check for data difference vs policy 
+waiting list ranklist  
