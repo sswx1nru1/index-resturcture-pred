@@ -41,7 +41,6 @@ def load(path):
 
 
 def universe_cut(df, chinext_star_cutoff, other_cutoff):
-    """§2.3 sample-space filter."""
     df = df.copy()
     codes = df["code"].astype(str)
     is_cs = codes.str.startswith(CHINEXT_STAR_PREFS)
@@ -88,9 +87,6 @@ def suspension_flags(df, resume_threshold):
 
 
 def financial_loss_screen(df):
-    """§6.8 / §2.4.5: loss-making securities are not candidate new samples,
-    except 科创板 (688/689). 扣非净利润 (`profit`) is used as the proxy for
-    财务亏损."""
     df = df.copy()
     loss = df["profit"] < 0
     is_star = df["code"].str.startswith(STAR_PREFS)
@@ -99,7 +95,6 @@ def financial_loss_screen(df):
 
 
 def liquidity_filter(df):
-    """§6.4 liquidity: drop the bottom 50% by turnover, keep old members in the top 60%."""
     df = df.sort_values("avg_turnover", ascending=False).reset_index(drop=True)
     cut50 = int(len(df) * 0.5)
     cut60 = int(len(df) * 0.6)
@@ -113,15 +108,7 @@ def rank_by_cap(df):
 
 
 def select(df):
-    """§6.3/§6.5 rebalancing: fill the 300 seats (not "swap N for N").
 
-    §6.5 uses 优先 ("priority"), i.e. a soft ordering, not a hard cutoff:
-      1. retain every old member ranked <= BUFFER_OLD (protected);
-      2. admit every eligible new candidate ranked <= BUFFER_NEW (priority);
-      3. fill any remaining seats with the highest-cap eligible new > BUFFER_NEW;
-      4. if still short, keep the highest-cap old members ranked > BUFFER_OLD;
-      5. cap the total number of changes at MAX_SWAPS (§6.3, <= 30).
-    """
     df = df.copy()
     is_old = df["is_old_member"]
 
