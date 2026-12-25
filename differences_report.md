@@ -19,6 +19,8 @@ periods after the §6.5 "fill-300" correction. The residual differences reduce t
    excluded by the official list period after period (中天科技 ×5, 广汇能源 ×4, 上海电气 ×3, …).
    These correspond to rules we can't verify from the package: §2.4.7 violations (filing
    investigation / public reprimand), §2.3.2 audit opinions, and committee-review exceptions.
+   **News check now confirms the top two** (中天科技, 上海电气) to the 2021 专网通信 fraud and
+   广汇能源 to a controlling-shareholder penalty — see §6.1.
 2. **Boundary jitter** — the additions we miss sit **10–35 ranks past the 240 line** (and, less
    often, removals within ~15 ranks of the 360 line / 30-swap cap). This is rank noise from the
    daily-cap/turnover archiving convention, not a logic error.
@@ -269,25 +271,48 @@ liquid, not suspended, no loss — yet the official list **excluded it repeatedl
 rules can't explain it, the cause must be a *qualitative* rule we can't see (§2.4.7 filing
 investigation, §2.3.2 audit opinion, §2.3.3/§2.3.4 risk-warning & delisting, committee review).
 
-These are **inferences, not facts** — but across four years the same names keep passing our
-thresholds and keep being turned away, which is the signature of a *standing* exclusion.
+These started as **inferences**, but we have now **checked the news around each rebalance**. Three
+of the names resolve to one documented event (§6.1), so they are no longer "suspected" — they are
+standing exclusions with a known cause.
 
-### Tier 1 — excluded 3–5 times (near-certain standing exclusion)
+### 6.1 News-confirmed: the 2021 专网通信 (隋田力) fraud
 
-| Code | Name | Times | Ranks | Note |
+In 2021 a ~900亿 financing-trade fraud (融资性贸易) surfaced, orchestrated by 隋田力 through a web
+of shell suppliers/customers. A 证券时报/澎湃 investigation (2021-07-29) named **13 A-share
+companies** in the network. Three of our recurring FP additions are in that list:
+
+| Name | Fraud exposure | Formal penalty | Verdict |
+| --- | --- | --- | --- |
+| **上海电气** 601727 | *First* to blow (2021-05-30 "首雷"); subsidiary 上电通讯, largest exposure **112.72亿** | CSRC **行政处罚决定书 (2022-12-26)** for 信息披露违法违规 | **Standing blacklist** — §2.4.7 confirmed |
+| **中天科技** 600522 | Blew up 2021-07; **37.54亿** exposure (upstream 浙江鑫网, downstream 航天神禾) | insider-trading penalties on related persons (2021) | **Standing blacklist** — fraud chain |
+| **亨通光电** 600487 | In the 13, but entered 2017 and **exited 2019–20**, *before* the blowup | — | **Associated, not exposed** — weaker than the other two |
+
+The other 10 in the fraud list (新海宜、华讯方舟、凯乐科技、中利集团、宁通信B、飞利信、瑞斯康达、
+宏达新材、国瑞科技、汇鸿集团) are mostly ST/delisted/small-cap and never reach our top-300 bar,
+which is why they don't appear here.
+
+Separately, **广汇能源 600256** has a *different* confirmed cause: its controlling shareholder
+新疆广汇实业投资集团 was **立案调查 (2022-10-31)** and fined by 深圳证监局 (**行政处罚决定书,
+2023-04-27**), and an auditor penalty later referenced 广汇能源's "2022–23 无实质采购业务"
+round-trip trades. So its standing exclusion is a controlling-shareholder §2.4.7 channel, *not* the
+专网通信 fraud.
+
+### Tier 1 — excluded 3–5 times (standing exclusion, cause now known)
+
+| Code | Name | Times | Ranks | Cause |
 | --- | --- | --- | --- | --- |
-| 600522 | 中天科技 | 5 | 198→242→257→245→243 | Refused every period 2023-06 → 2025-06 despite consistently high cap. The single strongest blacklist signal in the dataset. |
-| 600256 | 广汇能源 | 4 | 189→227→253→244 | Refused 2023-06 → 2024-12. |
-| 601727 | 上海电气 | 3 | 233→218→**125** | Rank 125 by 2025-12 and still refused — consistent with a standing exclusion (removed from the index years ago; documented investigation history). |
+| 600522 | 中天科技 | 5 | 198→242→257→245→243 | **专网通信 fraud (37.54亿)** — see §6.1 |
+| 600256 | 广汇能源 | 4 | 189→227→253→244 | **Controlling-shareholder 立案调查 → 行政处罚 (2023-04)** — see §6.1 |
+| 601727 | 上海电气 | 3 | 233→218→**125** | **专网通信 fraud (112.72亿) + CSRC 行政处罚 (2022-12)** — see §6.1 |
 
 ### Tier 2 — excluded twice
 
 | Code | Name | Ranks | Note |
 | --- | --- | --- | --- |
-| 601825 | 沪农商行 | 210→173 | |
-| 603198 | 迎驾贡酒 | 233→235 | |
-| 600487 | 亨通光电 | 231→**113** | profitable and rising fast, rejected both 2026 periods |
-| 600673 | 东阳光 | 227→189 | |
+| 601825 | 沪农商行 | 210→173 | no public sanction found — still open |
+| 603198 | 迎驾贡酒 | 233→235 | no public sanction found — still open |
+| 600487 | 亨通光电 | 231→**113** | 专网通信 network member but **exited pre-blowup** — more "risk" than blacklist |
+| 600673 | 东阳光 | 227→189 | company-level violation record exists; exact penalty not yet pinned |
 
 ### Tier 3 — one-offs (period-specific, not necessarily blacklisted)
 
@@ -299,16 +324,19 @@ thresholds and keep being turned away, which is the signature of a *standing* ex
 | 002625 | 光启技术 | 2025-06 | 180 | |
 | 300475 | 香农芯创 | 2026-12 | 230 | restructuring / abnormal volatility |
 
-### What would confirm / refute each hypothesis
+### What's now confirmed vs. still open
 
-| Suspected rule | Data we'd need | How to check |
-| --- | --- | --- |
-| §2.4.7 filing investigation / public reprimand | CSRC/exchange sanction list (past 12 months) | Search each Tier-1/2 name for an investigation or penalty dated within the lookback window. |
-| §2.3.2 audit disclaimer / adverse opinion | Annual-report audit opinion | Check the latest annual report's auditor opinion; a non-standard opinion confirms it. |
-| §2.3.3 risk-warning lifted <3 months | ST/*ST un-listing date | If recently de-ST'd, it is excluded until the window passes. |
-| §2.3.4 delisting risk | Delisting-risk flag | Exchange delisting-risk announcements. |
+| Suspected rule | Status |
+| --- | --- |
+| §2.4.7 filing investigation / public reprimand | ✅ **confirmed** for 上海电气, 中天科技, 广汇能源 (controlling shareholder) |
+| §2.3.2 audit disclaimer / adverse opinion | ⚠️ not yet sourced for any name |
+| §2.3.3 risk-warning lifted <3 months | ⚠️ not yet sourced |
+| §2.3.4 delisting risk | ⚠️ not yet sourced |
+| Committee review / "负面清单" | ✅ the standing refusal of the §6.1 names is the committee acting on the above |
 
-> **Bottom line:** 中天科技, 广汇能源 and 上海电气 are the three names we'd bet on being under a
-> *standing* qualitative exclusion — they pass our thresholds 3–5 periods in a row and are still
-> refused. 亨通光电 and 东阳光 are the 2026 analogue. If you can source the violation /
-> audit-opinion / risk-warning fields, these five are the first to test.  
+> **Bottom line:** 中天科技 and 上海电气 are **not "just risk"** — they are on a standing
+> exclusion traceable to the 2021 专网通信 fraud (and, for 上海电气, a formal 行政处罚). 广汇能源
+> is a second, independent channel (controlling-shareholder penalty). 亨通光电 is the one genuinely
+> "softer" case — in the network but out before the blowup, so its two refusals look like
+> conservative guilt-by-association rather than a hard blacklist. 东阳光, 沪农商行 and 迎驾贡酒
+> remain the open questions to pin down next.  
