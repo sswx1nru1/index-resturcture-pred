@@ -9,6 +9,7 @@ constituents, reserve, n_added, n_removed = selection.run(
     chinext_star_cutoff="2025-04-30",
     other_cutoff="2026-01-30",
     resume_threshold="2026-01-30",
+    period="2026-06",
 )
 
 print("Saved final constituents to predictions/2026-06/output.csv")

@@ -24,6 +24,16 @@ CHINEXT_STAR_PREFS = ("688", "689", "300", "301", "302")
 OTHER_PREFS = ("600", "601", "603", "605", "000", "001", "002", "003")
 STAR_PREFS = ("688", "689")  # 科创板 (financial-loss exemption in §6.8)
 
+# §附录一 §1 qualitative screen: names with 违法违规/行政处罚/立案调查 are
+# ineligible as NEW candidates during their violation window (inclusive
+# rebalance periods). Violations began 2021–2022; our data begins 2023-06.
+#   code -> (first_period, last_period)
+BLACKLIST = {
+    "600522": ("2023-06", "2025-06"),  # 中天科技 — 专网通信 fraud (~37.5亿)
+    "601727": ("2023-06", "2025-12"),  # 上海电气 — 112.72亿 fraud, CSRC 行政处罚 2022-12
+    "600256": ("2023-06", "2024-12"),  # 广汇能源 — 控股股东 CSRC 行政处罚 2023-04
+}
+
 RESERVE_COLUMNS = [
     "code", "symbol", "rank", "avg_market_cap", "avg_turnover",
     "listed_date", "type",
@@ -94,6 +104,22 @@ def financial_loss_screen(df):
     return df
 
 
+def blacklist_screen(df, blacklist, period):
+    """§附录一 §1: exclude blacklisted names from the NEW-candidate pool only.
+
+    Sitting constituents (is_old_member) are unaffected — a past violation is a
+    candidate-eligibility screen, not a removal rule.
+    """
+    df = df.copy()
+    codes = df["code"].astype(str).str.split(".").str[0].str.zfill(6)
+    active = {
+        code for code, (start, end) in blacklist.items()
+        if start <= period <= end
+    }
+    df["exclude_blacklist"] = (~df["is_old_member"]) & codes.isin(active)
+    return df
+
+
 def liquidity_filter(df):
     df = df.sort_values("avg_turnover", ascending=False).reset_index(drop=True)
     cut50 = int(len(df) * 0.5)
@@ -112,7 +138,16 @@ def select(df):
     df = df.copy()
     is_old = df["is_old_member"]
 
-    eligible_new = (~is_old) & (~df["exclude_new_susp"]) & (~df["exclude_loss"])
+    blacklist_flag = (
+        df["exclude_blacklist"] if "exclude_blacklist" in df.columns
+        else pd.Series(False, index=df.index)
+    )
+    eligible_new = (
+        (~is_old)
+        & (~df["exclude_new_susp"])
+        & (~df["exclude_loss"])
+        & (~blacklist_flag)
+    )
 
     new_priority = eligible_new & (df["rank"] <= BUFFER_NEW)
     new_fill = eligible_new & (df["rank"] > BUFFER_NEW)
@@ -168,12 +203,15 @@ def reserve_list(pool, constituents, n=15):
     reserve = pool[~pool["code"].isin(selected)].copy()
     reserve = reserve[~reserve["exclude_new_susp"]]
     reserve = reserve[~reserve["exclude_loss"]]
+    if "exclude_blacklist" in reserve.columns:
+        reserve = reserve[~reserve["exclude_blacklist"]]
     reserve = reserve.sort_values("avg_market_cap", ascending=False)
     return reserve.head(n)
 
 
 def run(input_path, output_path, reserve_path,
-        chinext_star_cutoff, other_cutoff, resume_threshold):
+        chinext_star_cutoff, other_cutoff, resume_threshold,
+        period=None, blacklist=BLACKLIST):
     """Run one period: read -> select -> write constituents and reserve list.
     Returns (constituents, reserve, n_added, n_removed)."""
     df = load(input_path)
@@ -182,6 +220,8 @@ def run(input_path, output_path, reserve_path,
     df = universe_cut(df, chinext_star_cutoff, other_cutoff)
     df = suspension_flags(df, resume_threshold)
     df = financial_loss_screen(df)
+    if blacklist and period is not None:
+        df = blacklist_screen(df, blacklist, period)
     df = liquidity_filter(df)
     df = rank_by_cap(df)
 
@@ -189,7 +229,8 @@ def run(input_path, output_path, reserve_path,
     reserve = reserve_list(df, constituents)
 
     out = constituents.drop(
-        columns=["rank", "exclude_new_susp", "priority_remove", "exclude_loss"],
+        columns=["rank", "exclude_new_susp", "priority_remove",
+                 "exclude_loss", "exclude_blacklist"],
         errors="ignore",
     )
     out.to_csv(output_path, index=False)

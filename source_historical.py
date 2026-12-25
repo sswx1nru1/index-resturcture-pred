@@ -36,6 +36,7 @@ for period, (chinext_star_cutoff, other_cutoff, resume_threshold) in PERIODS.ite
         chinext_star_cutoff=chinext_star_cutoff,
         other_cutoff=other_cutoff,
         resume_threshold=resume_threshold,
+        period=period,
     )
     print(
         f"{period}: added {n_added}, removed {n_removed} | "
