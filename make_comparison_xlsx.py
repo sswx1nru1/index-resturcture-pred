@@ -69,9 +69,9 @@ def classify(code: str, in_old: set[str], in_pred: set[str], in_off: set[str]) -
     if pred and off:
         return "MATCH"
     if pred and not off:
-        return "FN-rem (we kept, official removed)" if code in in_old else "FP-add (we added, official didn't)"
+        return "FN-rem" if code in in_old else "FP-add"
     # off and not pred
-    return "FP-rem (we removed, official kept)" if code in in_old else "FN-add (we missed, official added)"
+    return "FP-rem" if code in in_old else "FN-add"
 
 
 def main_note(code: str, typ: str, off_reserve: dict[str, int]) -> str:
@@ -80,14 +80,14 @@ def main_note(code: str, typ: str, off_reserve: dict[str, int]) -> str:
     if typ.startswith("FP-add"):
         r = off_reserve.get(code)
         if r is not None:
-            return f"on official waitlist (pos {r}) -> boundary, not policy"
-        return "NOT on official waitlist -> policy exclusion likely"
+            return f"在官方备选名单内（第 {r} 位）→ 边界误差，非政策性（仅排名略高）"
+        return "不在官方备选名单内 → 疑似政策性排除"
     if typ.startswith("FN-add"):
-        return "official added, we missed -> boundary (rank jitter)"
+        return "官方调入，我方漏选 → 边界误差（排名抖动）"
     if typ.startswith("FP-rem"):
-        return "we removed, official kept -> data gap (e.g. report not filed)"
+        return "我方调出，官方保留 → 数据缺口（如财报未披露）"
     # FN-rem
-    return "we kept, official removed -> boundary (at the 30-change cap)"
+    return "我方保留，官方调出 → 边界误差（触及30只换手上限）"
 
 
 def build_main_sheet(period: str, off: dict, off_reserve: dict[str, int]) -> pd.DataFrame:
@@ -132,14 +132,14 @@ def build_reserve_sheet(period: str, off: dict, off_reserve: dict[str, int]) -> 
             note = ""
         elif status == "OUR ONLY":
             if c in official:
-                note = "official promoted it to the index (we kept in reserve) -> boundary"
+                note = "官方已将其调入指数（我方留在备选）→ 边界误差"
             else:
-                note = "not in official index or waitlist -> policy exclusion likely"
+                note = "不在官方指数或备选名单内 → 疑似政策性排除"
         else:  # OFFICIAL ONLY
             if c in pred:
-                note = "we promoted it to the index, official kept in reserve -> boundary"
+                note = "我方已将其调入指数，官方留在备选 → 边界误差"
             else:
-                note = "we missed it from reserve -> boundary (rank jitter)"
+                note = "我方漏选入备选 → 边界误差（排名抖动）"
         rows.append({
             "code": c,
             "name": NAMES.get(c, ""),
@@ -168,10 +168,10 @@ def main() -> None:
         reserve_df.to_excel(writer, sheet_name=f"{period}_reserve", index=False)
 
         # summary to stdout
-        fp_add = (main_df["type"] == "FP-add (we added, official didn't)").sum()
-        fn_add = (main_df["type"] == "FN-add (we missed, official added)").sum()
-        fp_rem = (main_df["type"] == "FP-rem (we removed, official kept)").sum()
-        fn_rem = (main_df["type"] == "FN-rem (we kept, official removed)").sum()
+        fp_add = (main_df["type"] == "FP-add").sum()
+        fn_add = (main_df["type"] == "FN-add").sum()
+        fp_rem = (main_df["type"] == "FP-rem").sum()
+        fn_rem = (main_df["type"] == "FN-rem").sum()
         res_both = (reserve_df["status"] == "BOTH").sum()
         res_our = (reserve_df["status"] == "OUR ONLY").sum()
         res_off = (reserve_df["status"] == "OFFICIAL ONLY").sum()
