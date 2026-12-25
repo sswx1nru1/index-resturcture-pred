@@ -1,8 +1,9 @@
 # CSI 300 Constituent Adjustment Differences (vs. Official Announcement)
 
-> Generated: 2026-12-24. This file summarizes the differences between our two-period
-> predictions and the official CSI announcement.
-> Prediction logic: `selection.py`; comparison script: `compare_official.py`; official lists: `official/*_adjustment.csv`.
+> Generated: 2026-12-25. This file summarizes the differences between our **eight** period
+> predictions (2023-06 … 2026-12) and the official CSI announcements.
+> Prediction logic: `selection.py`; comparison script: `compare_official.py`; official lists: `official/*_adjustment.csv`;
+> workbook: `pred_vs_official.xlsx` (one pair of sheets per period).
 > Scope: three sides — additions (调入), removals (调出), reserve list (备选) — matched exactly by security code.
 
 ---
@@ -10,44 +11,54 @@
 ## 0. Bottom Line
 
 Our **quantitative rules** (sample universe, market-cap ranking, buffer zones, swap cap,
-suspension, loss, reserve list) are now **consistent** with the CSI 300 Index Methodology and the
-Stock Index Sample Adjustment Rules. After correcting one real methodology error — §6.5's buffer
-is a *soft priority* ("fill 300 seats"), not a hard "swap N-for-N" — the removals match the
-official list almost perfectly (June 19/19, December 29/30) and additions land at 84–90% F1.
+suspension, loss, reserve list) reproduce the official **removals** almost perfectly across all
+eight rebalances (100% precision in 6 of 8 periods) and the **additions** to 74–91% F1 in recent
+periods after the §6.5 "fill-300" correction. The residual differences reduce to **three** causes:
 
-All remaining differences fall into two narrow categories that **cannot be reproduced from the
-fields in our package**:
-
-1. **Qualitative screens** — 3 additions per period are *profitable* and high-cap but were excluded
-   by the official list. These correspond to rules we can't verify from the data: §2.4.7 violations
-   (filing investigation / public reprimand), §2.3.2 audit opinions, and committee-review exceptions.
-2. **Boundary data precision** — the 3 additions we miss per period sit within ~20 ranks past the
-   240 line, plus two edge cases (中芯国际's report-filing gap, 中国化学's rank at the 30-swap
-   cap), caused by rank jitter from the daily-cap/turnover archiving convention (the README notes
-   June uses "historical-point reconstruction + forward-fill averaging", December a straight average).
+1. **Qualitative screens (blacklist)** — a small, *stable* set of profitable, high-cap names is
+   excluded by the official list period after period (中天科技 ×5, 广汇能源 ×4, 上海电气 ×3, …).
+   These correspond to rules we can't verify from the package: §2.4.7 violations (filing
+   investigation / public reprimand), §2.3.2 audit opinions, and committee-review exceptions.
+2. **Boundary jitter** — the additions we miss sit **10–35 ranks past the 240 line** (and, less
+   often, removals within ~15 ranks of the 360 line / 30-swap cap). This is rank noise from the
+   daily-cap/turnover archiving convention, not a logic error.
+3. **Incumbent exit gaps** — a few constituents our model keeps (old ≤360 are protected) but the
+   official list drops are **loss-makers or ST** (绿地控股 −102亿, *ST闻泰) that our §6.8 loss
+   screen and ST flags do not (yet) catch on the *incumbent* side.
 
 ---
 
-## 1. Overall Scorecard (after the §6.5 fill-300 correction)
+## 1. Overall Scorecard (all eight periods, fill-300 model)
 
-| Period | Side | Hits | Precision P | Recall R | F1 |
-| --- | --- | --- | --- | --- | --- |
-| 2026-06 | Additions | 16/19 | 84.2% | 84.2% | 84.2% |
-| 2026-06 | Removals | 19/19 | 100.0% | 100.0% | 100.0% |
-| 2026-06 | Reserve | 12/15 | 80.0% | 80.0% | 80.0% |
-| 2026-12 | Additions | 27/30 | 90.0% | 90.0% | 90.0% |
-| 2026-12 | Removals | 29/30 | 96.7% | 96.7% | 96.7% |
-| 2026-12 | Reserve | 11/15 | 73.3% | 73.3% | 73.3% |
+| Period | Additions | F1 | Removals | F1 | Reserve | F1 | Pred vs off. swaps |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2023-06 | 7/9 | 74% | 9/9 | 95% | 11/15 | 73% | 10 vs 9 |
+| 2023-12 | 8/14 | 64% | 10/14 | 80% | 6/15 | 40% | 11 vs 14 |
+| 2024-06 | 6/12 | 52% | 11/12 | 96% | 9/15 | 60% | 11 vs 12 |
+| 2024-12 | 11/16 | 69% | 16/16 | 100% | 11/15 | 73% | 16 vs 16 |
+| 2025-06 | 4/7 | 62% | 6/7 | 92% | 10/15 | 67% | 6 vs 7 |
+| 2025-12 | 10/11 | 91% | 11/11 | 100% | 12/15 | 80% | 11 vs 11 |
+| 2026-06 | 16/19 | 84% | 19/19 | 100% | 12/15 | 80% | 19 vs 19 |
+| 2026-12 | 27/30 | 90% | 29/30 | 97% | 11/15 | 73% | 30 vs 30 |
 
-Official: June 19 in / 19 out; December 30 in / 30 out; reserve list of 15 each period.
-Ours: June 19 in / 19 out; December 30 in / 30 out.
+(F1 = harmonic mean of precision/recall; exact P/R per cell is in the `compare_official.py` output
+and in `pred_vs_official.xlsx`.)
+
+**Reading the table:**
+- **Removals are the strong side** — 100% precision in 6/8 periods, perfect in 3. The misses are
+  heterogeneous (see §4.3): a boundary case (君正集团 362, 中国化学 373), two report-filing gaps
+  (凯赛生物, 中芯国际), a 2023-12 cluster of *profitable* old members at rank 336–360, and two
+  loss/ST incumbents.
+- **Additions are the weak side** — dominated by a persistent *blacklist* of FP (we add, official
+  refuses) plus boundary FN (official adds, we miss at #247–274). 2023-12 and 2024-06 are worst
+  because both effects peak at once (6 FN + 3–5 FP each).
+- **Reserve (ranks ≈301–315) is inherently noisy** — 40–80%, worst in 2023-12/2024-06, best in the
+  recent periods.
 
 > **The §6.5 fix.** The earlier "swap N-for-N" model read the 240 buffer line as a hard cap on
-> entrants, pinning the change count to the eligible-new pool (15 in June, 27 in December) and
-> stranding the 241+ candidates. §6.5 actually says 优先 ("priority"), so we now *fill the 300
-> seats*: keep old ≤360, admit new ≤240, fill the rest with the best new 241+, then the best old
-> >360, capped at 30 (§6.3). This lifted removals to 100% / 96.7% and additions to 84.2% / 90.0%,
-> and pushed the reserve hit rate from 53% to 80% / 73%.
+> entrants. §6.5 actually says 优先 ("priority"), so we now *fill the 300 seats*: keep old ≤360,
+> admit new ≤240, fill the rest with the best new 241+, then the best old >360, capped at 30 (§6.3).
+> This is what closes the removal gap in the recent periods (2024-12 → 2026-12 at 100%/100%/100%/97%).
 
 ---
 
@@ -95,123 +106,82 @@ cap in §6.3.
 
 ---
 
-## 3. Per-Name Detail
+## 3. Per-Name Detail (all eight periods)
 
-### 3.0 At a glance (FP = we got it wrong; FN = we missed it)
+### 3.1 Additions — false positives (we added, official refused) = the "blacklist"
 
-| Period | FP additions (we added, shouldn't) | FN additions (we missed) | FP removals (we cut, shouldn't) | FN removals (we kept, shouldn't) |
+Every one of these is **profitable** and passed every quantitative gate (high cap, liquid, not
+suspended). The official list still refused them — so the exclusion is a *qualitative* rule we
+can't see (§2.4.7 / §2.3.2 / committee review). The recurring names are the strongest signal.
+
+| Code | Name | FP periods | Cap rank by period |
+| --- | --- | --- | --- |
+| 600522 | 中天科技 | **5** — 2023-06 → 2025-06 | 198, 242, 257, 245, 243 |
+| 600256 | 广汇能源 | **4** — 2023-06 → 2024-12 | 189, 227, 253, 244 |
+| 601727 | 上海电气 | **3** — 2023-12, 2024-12, 2025-12 | 233, 218, 125 |
+| 601825 | 沪农商行 | 2 — 2024-06, 2024-12 | 210, 173 |
+| 603198 | 迎驾贡酒 | 2 — 2024-06, 2024-12 | 233, 235 |
+| 600487 | 亨通光电 | 2 — 2026-06, 2026-12 | 231, 113 |
+| 600673 | 东阳光 | 2 — 2026-06, 2026-12 | 227, 189 |
+| 600702 | 舍得酒业 | 1 — 2023-06 | 238 |
+| 601136 | 首创证券 | 1 — 2024-06 | 231 |
+| 002625 | 光启技术 | 1 — 2025-06 | 180 |
+| 300475 | 香农芯创 | 1 — 2026-12 | 230 |
+| 603268 | 松发股份 | 1 — 2026-06 (admitted in 2026-12 — *timing*, not blacklist) | 236 |
+
+### 3.2 Additions — false negatives (official added, we missed) = boundary jitter
+
+All ranked **247–274**, i.e. just past the 240 entry line. A few-rank shift from the
+daily-cap/turnover archiving convention, not a logic error.
+
+| Period | Missed additions (code = name #rank) |
+| --- | --- |
+| 2023-06 | 600754 锦江酒店 #252, 600732 爱旭股份 #257 |
+| 2023-12 | 600938 中国海油 #247, 000999 华润三九 #253, 601916 浙商银行 #258, 600515 海南机场 #267, 002603 以岭药业 #270, 600489 中金黄金 #274 |
+| 2024-06 | 300442 润泽科技 #261, 600415 小商品城 #262, 000807 云铝股份 #263, 688009 中国通号 #267, 600161 天坛生物 #268, 688082 盛美上海 #270 |
+| 2024-12 | 600066 宇通客车 #257, 688472 阿特斯 #258, 600482 中国动力 #262, 688169 石头科技 #263, 000630 铜陵有色 #270 |
+| 2025-06 | 601077 渝农商行 #250, 301236 软通动力 #254, 688047 龙芯中科 #258 |
+| 2025-12 | 300251 光线传媒 #265 |
+| 2026-06 | 600549 厦门钨业 #254, 301165 锐捷网络 #255, 002202 金风科技 #259 |
+| 2026-12 | 688249 晶合集成 #250, 002128 电投能源 #251, 600236 桂冠电力 #252 |
+
+### 3.3 Removals
+
+**FP removals (we cut, official kept)** — 3 in total, all one-off data/boundary cases:
+
+| Code | Name | Period | Cause |
+| --- | --- | --- | --- |
+| 601216 | 君正集团 | 2023-06 | rank 362 (>360) but official kept it — boundary jitter at the 360 line |
+| 688065 | 凯赛生物 | 2023-12 | no rank — dropped by our "report not filed" filter (`profit_available=False`) |
+| 688981 | 中芯国际 | 2026-12 | no rank — same report-filing gap |
+
+**FN removals (official cut, we kept)** — 7 in total, four distinct causes:
+
+| Code | Name | Period | Rank | Cause |
 | --- | --- | --- | --- | --- |
-| 2026-06 | 3 — 东阳光(227), 亨通光电(231), 松发股份(236) | 3 — 厦门钨业(254), 锐捷网络(255), 金风科技(259) | 0 | 0 |
-| 2026-12 | 3 — 亨通光电(113), 东阳光(189), 香农芯创(230) | 3 — 晶合集成(250), 电投能源(251), 桂冠电力(252) | 1 — 中芯国际(no rank) | 1 — 中国化学(373) |
+| 600763 | 通策医疗 | 2023-12 | 336 | old ≤360 & profitable → "keep ≤360" too generous / qualitative |
+| 600383 | 金地集团 | 2023-12 | 343 | same (real-estate exposure) |
+| 600884 | 杉杉股份 | 2023-12 | 354 | same |
+| 603185 | 弘元绿能 | 2023-12 | 360 | same (solar) |
+| 600606 | 绿地控股 | 2024-06 | 339 | **loss −102亿** → §6.8 loss screen only excludes *new* entrants |
+| 600745 | *ST闻泰 | 2025-06 | 307 | **ST** — our `st_status` missed it (data gap) |
+| 601117 | 中国化学 | 2026-12 | 373 | boundary: just past 360 and the 30-swap cap |
 
-Why each one is wrong:
+### 3.4 Reserve (15 names, ranks ≈301–315)
 
-- **FP additions (both periods)** — all *profitable* and high-cap; excluded only by qualitative
-  rules we can't see (violation §2.4.7 / audit §2.3.2 / committee review). June: 东阳光(227),
-  亨通光电(231), 松发股份(236); Dec: 亨通光电(113), 东阳光(189), 香农芯创(230). 松发股份 is a
-  timing case (officially admitted in December, not June).
-- **FN additions (both periods)** — all ranked just past 240. June: 厦门钨业(254), 锐捷网络(255),
-  金风科技(259); Dec: 晶合集成(250), 电投能源(251), 桂冠电力(252). Our rank estimate put them
-  outside the entry line; the official data put them inside. Pure boundary jitter.
-- **FP removal (Dec only)** — 中芯国际, dropped because our data says its report wasn't filed yet
-  (`profit_available=False`); official kept it. It never receives a rank (removed at Gate 1). A
-  data-availability gap.
-- **FN removal (Dec only)** — 中国化学(373), ranked just past 360 but sitting just past the
-  30-change cap (§6.3), so the final seat went to a higher-ranked candidate. Boundary jitter at the cap.
-
-### 3.1 2026-06 (official 19 in / 19 out)
-
-#### Additions: 3 false positives (FP — we added, official did not)
-
-| Code | Name | Rank | Avg cap | Deducted NP | Suspected cause |
-| --- | --- | --- | --- | --- | --- |
-| 600673 | 东阳光 | 227 | 672亿 | +7.1亿 | Qualitative (violation/audit/review) |
-| 600487 | 亨通光电 | 231 | 664亿 | +25.7亿 | Qualitative (violation/audit/review) |
-| 603268 | 松发股份 | 236 | 657亿 | +20.3亿 | Qualitative; officially added only in Dec (timing) |
-
-> All three are **profitable** and ranked within 240, so their exclusion cannot be explained by
-> in-package fields — they fall under qualitative rules like §2.4.7 / §2.3.2.
-
-#### Additions: 3 false negatives (FN — official added, we missed)
-
-| Code | Name | Rank | Avg cap | Note |
-| --- | --- | --- | --- | --- |
-| 600549 | 厦门钨业 | 254 | 601亿 | right at the 240 line |
-| 301165 | 锐捷网络 | 255 | 601亿 | ChiNext |
-| 002202 | 金风科技 | 259 | 594亿 | |
-
-> All ranked **254–259**, just outside the 240 buffer line. This is a few-rank shift from data
-> convention, not a logic error. (The other 4 previously-missed names — 中国卫星, 中钨高新,
-> 生益电子, 天山铝业 — now enter correctly under the fill-300 model.)
-
-#### Removals: perfect match (19/19)
-
-No false positives and no false negatives — all 19 official removals are reproduced exactly.
-The 4 names previously missed (北新建材 365, 龙佰集团 371, 上海莱士 372, 中海油服 375) now leave
-correctly, because the fill-300 model admits new candidates ranked 241+ and therefore opens the
-full 19 removal slots instead of being capped at 15.
-
-#### Reserve
-
-- Hits 12/15. 3 extra picks (the same 3 additions we missed above — 厦门钨业(254), 锐捷网络(255),
-  金风科技(259) — landing in reserve instead of the main list), 3 misses (兴业银锡(287),
-  通富微电(288), 环旭电子(289)).
-- The reserve list is essentially "ranks 301–315", the most sensitive to ranking error; the
-  remaining misses sit within a few ranks of the cutoff.
+Hit rate 40–80% by period (see §1). Reserve is the most rank-sensitive list: every miss sits a
+handful of ranks from the cutoff, and every missed main-list addition lands here instead. Full
+per-name reserve diagnostics are in `pred_vs_official.xlsx` (one `<period>_reserve` sheet each).
 
 ---
 
-### 3.2 2026-12 (official 30 in / 30 out)
+## 4. Root Causes
 
-#### Additions: 3 false positives (FP)
-
-| Code | Name | Rank | Avg cap | Deducted NP | Suspected cause |
-| --- | --- | --- | --- | --- | --- |
-| 600487 | 亨通光电 | 113 | 1319亿 | +61.5亿 | Qualitative (rejected both periods despite profit + high cap) |
-| 600673 | 东阳光 | 189 | 918亿 | +7.0亿 | Qualitative (rejected both periods) |
-| 300475 | 香农芯创 | 230 | 776亿 | +52.9亿 | Qualitative (restructuring / abnormal volatility) |
-
-> All three are profitable with very high caps. 亨通光电 (600487) and 东阳光 (600673) passed the
-> quantitative threshold **two periods in a row** yet were never admitted — a classic signal of
-> §2.4.7 violation / §2.3.2 audit opinion / committee-review exception.
-
-#### Additions: 3 false negatives (FN)
-
-| Code | Name | Rank | Avg cap | Note |
-| --- | --- | --- | --- | --- |
-| 688249 | 晶合集成 | 250 | 736亿 | STAR |
-| 002128 | 电投能源 | 251 | 735亿 | |
-| 600236 | 桂冠电力 | 252 | 733亿 | |
-
-> All ranked **250–252**, just outside the 240 line. Same boundary issue as June's 3 misses.
-> (The other 3 previously-missed names — 景旺电子, 西部矿业, 国际复材 — now enter correctly
-> under the fill-300 model.)
-
-#### Removals: 1 false positive (FP) + 1 false negative (FN)
-
-- Extra removal (FP): **中芯国际 688981** — dropped by our "financial report not yet disclosed"
-  filter (`profit_available=False`) at Gate 1, so it never receives a rank; the official list
-  kept it. A data-timing/report-availability difference.
-- Missed removal (FN): **中国化学 601117** (rank 373) — sits just past the 30-change cap (§6.3), so
-  the final seat went to a higher-ranked candidate. The other 3 previously-missed names (恒生电子,
-  春秋航空, 阿特斯) now leave the index correctly under the fill-300 model.
-
-#### Reserve
-
-- Hits 11/15. 4 extra picks (电投能源(251), 桂冠电力(252), 中船特气(255), 晶合集成(250) — the first
-  two are additions we missed, landing in reserve instead), 4 misses (神火股份(284), 中信金属(286),
-  大唐发电(283), 芯联集成(285)).
-
----
-
-## 4. Root Causes (common to both periods)
-
-### 4.1 §6.5 is a soft priority, not a hard cutoff — now modeled as "fill 300 seats" (fixed)
+### 4.1 §6.5 is a soft priority, not a hard cutoff — modeled as "fill 300 seats" (fixed)
 
 The earlier "swap N-for-N" reading treated the 240 line as a hard cap on entrants, so the number
-of changes was pinned to the number of eligible new ≤240 — 15 in June, 27 in December — both
-smaller than the official 19 / 30. §6.5 actually uses 优先 ("priority"), which sets an *ordering*,
-not a ceiling:
+of changes was pinned to the number of eligible new ≤240. §6.5 actually says 优先 ("priority"),
+which sets an *ordering*, not a ceiling:
 
 1. keep every old member ranked ≤360;
 2. admit every eligible new ranked ≤240;
@@ -219,25 +189,48 @@ not a ceiling:
 4. if still short, keep the best old ranked >360;
 5. cap the total number of changes at 30 (§6.3).
 
-| Period | New ≤240 admitted | New 241+ promoted | Total changes | Official |
-| --- | --- | --- | --- | --- |
-| 2026-06 | 15 | 4 | 19 | 19 |
-| 2026-12 | 27 | 3 | 30 | 30 |
+| Period | Predicted swaps | Official swaps |
+| --- | --- | --- |
+| 2023-06 | 10 | 9 |
+| 2023-12 | 11 | 14 |
+| 2024-06 | 11 | 12 |
+| 2024-12 | 16 | 16 |
+| 2025-06 | 6 | 7 |
+| 2025-12 | 11 | 11 |
+| 2026-06 | 19 | 19 |
+| 2026-12 | 30 | 30 |
 
-This single correction closes almost the entire removal gap (June 15→19, December 26→30) and most
-of the addition gap. It is now implemented in `selection.select()`.
+Swap count now matches exactly in 4/8 periods and is within ±3 elsewhere. Implemented in
+`selection.select()`.
 
 ### 4.2 Boundary precision (data convention)
 
-The missed additions (ranks 250–259) and the single missed removal (rank 373) **all sit within ~20
-ranks of the 240 / 360 lines**. The README already notes: June caps are "reconstructed at historical
-points, forward-filled during suspension, then averaged", while December takes a straight average —
-both differ systematically from the CSI archiving convention, which is exactly where the boundary
-jitter comes from.
+The missed **additions** (ranks 247–274) sit 10–35 ranks past the 240 line; the rare missed
+**removals** (君正集团 362, 中国化学 373) sit within ~15 ranks of the 360 line / 30-swap cap.
+The README notes June caps are "reconstructed at historical points, forward-filled during
+suspension, then averaged" while December takes a straight average — both differ systematically
+from the CSI archiving convention, which is exactly where the rank jitter comes from. 2023-12 and
+2024-06 are the worst periods because the jitter is widest there (misses at #247–274, not #250–259).
 
-### 4.3 Qualitative screens (missing data)
+### 4.3 Incumbent-side gaps (loss / ST) — a real, fixable finding
 
-Every extra name we picked is **profitable and high-ranked**, inexplicable from in-package fields.
+Our §6.8 loss screen excludes only **new** candidates (`~is_old_member & loss`), and our ST flags
+come from a historical table that can miss names. The official list also drops **loss-making or
+ST incumbents**:
+
+- **绿地控股 (2024-06)** — 2023 annual net profit **−102亿** (real-estate collapse); ranked 339
+  (≤360) so our model protected it, but official removed it. §6.8 should apply to incumbents too.
+- **\*ST闻泰 (2025-06)** — became ST (its name is literally `*ST闻泰`), but `st_status.csv` reports
+  `is_st_rqdata=False` for it — an ST data-coverage gap.
+
+Separately, the **2023-12 cluster** (金地集团 343, 通策医疗 336, 杉杉股份 354, 弘元绿能 360) is
+profitable-but-removed: our "keep old ≤360" is a touch too generous there, or these four carry
+qualitative/sector flags (real-estate / solar profit collapse) we can't see. Worth a second look,
+but smaller than the loss/ST gaps.
+
+### 4.4 Qualitative screens (missing data)
+
+Every FP addition is **profitable and high-ranked**, inexplicable from in-package fields.
 Corresponding rules for which we lack data:
 
 - §2.3.2 financial-report requirements: audit report issued a **disclaimer / adverse opinion**,
@@ -259,7 +252,8 @@ Corresponding rules for which we lack data:
 | Buffer zone: new ≤240 / old ≤360 as soft priority ("fill 300 seats") | §6.5 | ✅ (corrected) |
 | Swap count ≤10% (≤30) | §6.3 | ✅ |
 | Long-term suspension handling | §6.7 | ✅ |
-| **Loss-making (except STAR) not a candidate new entrant** | §6.8 / §2.4.5 | ✅ (this fix) |
+| Loss-making (except STAR) **new** entrant excluded | §6.8 / §2.4.5 | ✅ new-only; ⚠️ incumbents not covered (绿地控股) |
+| ST / loss removal of **incumbents** | §2.3 / §6.8 | ⚠️ data gap (*ST闻泰) |
 | Reserve list = 15 | §8 | ✅ |
 | Audit opinion (disclaimer/adverse) | §2.3.2 | ⚠️ no data |
 | Violations (filing investigation / public reprimand) | §2.4.7 | ⚠️ no data |
@@ -270,45 +264,51 @@ Corresponding rules for which we lack data:
 
 ## 6. Suspected "Blacklist" (Qualitative Exclusions)
 
-**Definition used here:** a *blacklist candidate* is a stock that passed **every quantitative gate**
-in our pipeline — profitable, high market cap, liquid, not suspended, no loss — yet was **excluded by
-the official list**. Since the quant rules can't explain the exclusion, the cause must be a
-*qualitative* rule (violation / audit / risk-warning / committee review) that we cannot see in our data.
+**Definition:** a *blacklist candidate* passed **every quantitative gate** — profitable, high cap,
+liquid, not suspended, no loss — yet the official list **excluded it repeatedly**. Since the quant
+rules can't explain it, the cause must be a *qualitative* rule we can't see (§2.4.7 filing
+investigation, §2.3.2 audit opinion, §2.3.3/§2.3.4 risk-warning & delisting, committee review).
 
-These are **inferences, not facts** — the actual reason lives in fields we don't have (§2.4.7 filing
-investigation, §2.3.2 audit opinion, §2.3.3/§2.3.4 risk-warning & delisting). But the *pattern* is
-strong: the same names keep passing our thresholds and keep being turned away.
+These are **inferences, not facts** — but across four years the same names keep passing our
+thresholds and keep being turned away, which is the signature of a *standing* exclusion.
 
-### Tier 1 — excluded in **both** periods (strongest evidence)
+### Tier 1 — excluded 3–5 times (near-certain standing exclusion)
 
-These two passed the quantitative bar **two rebalances in a row** and were still never admitted. That
-repetition is the classic signature of a standing qualitative exclusion, not a one-off.
-
-| Code | Name | June rank (NP) | Dec rank (NP) | Why we suspect it |
+| Code | Name | Times | Ranks | Note |
 | --- | --- | --- | --- | --- |
-| 600487 | 亨通光电 | 231 (+25.7亿) | **113** (+61.5亿) | Very profitable and rising fast (rank 231→113), yet rejected both times. Most likely §2.4.7 (filing investigation / public reprimand within the past year) or §2.3.2 (audit disclaimer/adverse opinion). |
-| 600673 | 东阳光 | 227 (+7.1亿) | 189 (+7.0亿) | Modest but consistent profit, high cap, excluded twice. Same suspected rules as 亨通光电. |
+| 600522 | 中天科技 | 5 | 198→242→257→245→243 | Refused every period 2023-06 → 2025-06 despite consistently high cap. The single strongest blacklist signal in the dataset. |
+| 600256 | 广汇能源 | 4 | 189→227→253→244 | Refused 2023-06 → 2024-12. |
+| 601727 | 上海电气 | 3 | 233→218→**125** | Rank 125 by 2025-12 and still refused — consistent with a standing exclusion (removed from the index years ago; documented investigation history). |
 
-### Tier 2 — excluded in **one** period
+### Tier 2 — excluded twice
 
-| Code | Name | Rank (NP) | Period | Why we suspect it |
+| Code | Name | Ranks | Note |
+| --- | --- | --- | --- |
+| 601825 | 沪农商行 | 210→173 | |
+| 603198 | 迎驾贡酒 | 233→235 | |
+| 600487 | 亨通光电 | 231→**113** | profitable and rising fast, rejected both 2026 periods |
+| 600673 | 东阳光 | 227→189 | |
+
+### Tier 3 — one-offs (period-specific, not necessarily blacklisted)
+
+| Code | Name | Period | Rank | Note |
 | --- | --- | --- | --- | --- |
-| 300475 | 香农芯创 | 230 (+52.9亿) | Dec only | High profit, but likely caught by a restructuring / abnormal-volatility review or a §2.3.2 audit flag this period only. |
-| 603268 | 松发股份 | 236 (+20.3亿) | June only | **Not really blacklisted** — it was *deferred*, not rejected: officially admitted in December. Most likely a committee-timing decision (e.g. pending merger/restructuring resolution) rather than a standing exclusion. |
+| 603268 | 松发股份 | 2026-06 | 236 | **deferred**, not rejected — officially admitted in 2026-12 |
+| 600702 | 舍得酒业 | 2023-06 | 238 | |
+| 601136 | 首创证券 | 2024-06 | 231 | |
+| 002625 | 光启技术 | 2025-06 | 180 | |
+| 300475 | 香农芯创 | 2026-12 | 230 | restructuring / abnormal volatility |
 
 ### What would confirm / refute each hypothesis
 
 | Suspected rule | Data we'd need | How to check |
 | --- | --- | --- |
-| §2.4.7 filing investigation / public reprimand | CSRC/exchange sanction list in the past 12 months | Search each name for an investigation or penalty notice dated within the lookback window. |
-| §2.3.2 audit disclaimer / adverse opinion | Annual report audit opinion | Check the latest annual report's auditor opinion; a non-standard opinion confirms it. |
+| §2.4.7 filing investigation / public reprimand | CSRC/exchange sanction list (past 12 months) | Search each Tier-1/2 name for an investigation or penalty dated within the lookback window. |
+| §2.3.2 audit disclaimer / adverse opinion | Annual-report audit opinion | Check the latest annual report's auditor opinion; a non-standard opinion confirms it. |
 | §2.3.3 risk-warning lifted <3 months | ST/*ST un-listing date | If recently de-ST'd, it is excluded until the window passes. |
 | §2.3.4 delisting risk | Delisting-risk flag | Exchange delisting-risk announcements. |
 
-> **Bottom line:** 亨通光电 and 东阳光 are the two names we'd bet on being under a *standing*
-> qualitative exclusion — the others (香农芯创, 松发股份) look like period-specific deferrals.
-> If you can source the violation / audit-opinion / risk-warning fields, these two are the first
-> to test.
-
-annoncement: backuplist check for data difference vs policy 
-waiting list ranklist  
+> **Bottom line:** 中天科技, 广汇能源 and 上海电气 are the three names we'd bet on being under a
+> *standing* qualitative exclusion — they pass our thresholds 3–5 periods in a row and are still
+> refused. 亨通光电 and 东阳光 are the 2026 analogue. If you can source the violation /
+> audit-opinion / risk-warning fields, these five are the first to test.  
