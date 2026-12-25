@@ -24,8 +24,12 @@ def norm(code: str) -> str:
 
 
 # --- shared name map (instrument_reference, consistent across periods) ---
+PERIODS = (
+    "2023-06", "2023-12", "2024-06", "2024-12",
+    "2025-06", "2025-12", "2026-06", "2026-12",
+)
 NAMES: dict[str, str] = {}
-for period in ("2026-06", "2026-12"):
+for period in PERIODS:
     ref = pd.read_csv(f"data/{period}/instrument_reference.csv", dtype={"code": "string"})
     for _, r in ref.iterrows():
         NAMES[norm(r["code"])] = r["symbol"]
@@ -157,7 +161,7 @@ def build_reserve_sheet(period: str, off: dict, off_reserve: dict[str, int]) -> 
 
 def main() -> None:
     writer = pd.ExcelWriter("pred_vs_official.xlsx", engine="openpyxl")
-    for period in ("2026-06", "2026-12"):
+    for period in PERIODS:
         off = load_official(period)
         off_reserve = off["reserve"]
 
@@ -180,7 +184,7 @@ def main() -> None:
         print(f"[{period}] reserve: BOTH={res_both} OUR_ONLY={res_our} OFFICIAL_ONLY={res_off}")
 
     writer.close()
-    print("written pred_vs_official.xlsx (4 sheets)")
+    print(f"written pred_vs_official.xlsx ({2 * len(PERIODS)} sheets)")
 
 
 if __name__ == "__main__":
