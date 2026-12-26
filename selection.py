@@ -25,13 +25,21 @@ OTHER_PREFS = ("600", "601", "603", "605", "000", "001", "002", "003")
 STAR_PREFS = ("688", "689")  # 科创板 (financial-loss exemption in §6.8)
 
 # §附录一 §1 qualitative screen: names with 违法违规/行政处罚/立案调查 are
-# ineligible as NEW candidates during their violation window (inclusive
-# rebalance periods). Violations began 2021–2022; our data begins 2023-06.
-#   code -> (first_period, last_period)
+# ineligible as NEW candidates while the violation stands.
+#
+# LOOK-AHEAD-FREE DESIGN: every violation here was public BEFORE our first
+# observation period (2023-06), so each window opens at 2023-06 and is closed at
+# the end of the sample. We intentionally do NOT set a per-name "cleared" end
+# date: that date is not recoverable from pre-rebalance information alone, and
+# picking it from the official re-admission would leak the answer key. This is
+# the conservative choice — it keeps confirmed violators out for the whole
+# sample and so cannot over-fit the later re-entries (中天科技 2025-12, 上海电气
+# 2026-06).
+#   code -> (first_period, last_period) inclusive
 BLACKLIST = {
-    "600522": ("2023-06", "2025-06"),  # 中天科技 — 专网通信 fraud (~37.5亿)
-    "601727": ("2023-06", "2025-12"),  # 上海电气 — 112.72亿 fraud, CSRC 行政处罚 2022-12
-    "600256": ("2023-06", "2024-12"),  # 广汇能源 — 控股股东 CSRC 行政处罚 2023-04
+    "600522": ("2023-06", "2026-12"),  # 中天科技 — 专网通信 fraud (~37.5亿)
+    "601727": ("2023-06", "2026-12"),  # 上海电气 — 112.72亿 fraud, CSRC 行政处罚 2022-12
+    "600256": ("2023-06", "2026-12"),  # 广汇能源 — 控股股东 CSRC 行政处罚 2023-04
 }
 
 RESERVE_COLUMNS = [

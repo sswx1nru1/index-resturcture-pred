@@ -339,4 +339,52 @@ round-trip trades. So its standing exclusion is a controlling-shareholder §2.4.
 > is a second, independent channel (controlling-shareholder penalty). 亨通光电 is the one genuinely
 > "softer" case — in the network but out before the blowup, so its two refusals look like
 > conservative guilt-by-association rather than a hard blacklist. 东阳光, 沪农商行 and 迎驾贡酒
-> remain the open questions to pin down next.  
+> remain the open questions to pin down next.
+
+---
+
+## 7. Blacklist Implementation & Measured Improvement (look-ahead-free)
+
+§1–§6 document the **quantitative baseline** (`selection.py` without any qualitative screen).
+This section reports the effect of adding the §附录一 §1 ("无违法违规事件") screen as a
+**new-candidate-only** exclusion, using only the three *news-confirmed* names from §6.1.
+
+**Implemented screen** (`selection.BLACKLIST`):
+
+| Code | Name | Cause | Exclusion window |
+| --- | --- | --- | --- |
+| 600522 | 中天科技 | 专网通信 fraud (~37.5亿) | 2023-06 → end of sample |
+| 601727 | 上海电气 | 112.72亿 fraud + CSRC 行政处罚 (2022-12) | 2023-06 → end of sample |
+| 600256 | 广汇能源 | controlling-shareholder CSRC 行政处罚 (2023-04) | 2023-06 → end of sample |
+
+**Look-ahead-free design.** Every violation was public **before** our first observation period
+(2023-06), so each window opens at 2023-06. We deliberately do **not** close a window at a
+per-name "cleared" date: that date is not recoverable from pre-rebalance information alone, and
+reading it off the official re-admission (中天科技 2025-12, 上海电气 2026-06) would leak the answer
+key. The conservative choice is to keep confirmed violators out for the whole sample. The screen
+applies only to **new candidates** (`~is_old_member`): a past violation blocks *entry*, not
+*continued membership* — matching the rule's intent.
+
+**Effect (baseline → with blacklist):**
+
+| Period | Additions F1 | Reserve F1 | FP additions | Removals F1 |
+| --- | --- | --- | --- | --- |
+| 2023-06 | 74% → **84%** | 73% → **80%** | 3 → 2 | 95% → 95% |
+| 2023-12 | 64% → **80%** | 40% → **60%** | 3 → 1 | 80% → 80% |
+| 2024-06 | 52% → **70%** | 60% → **73%** | 5 → 3 | 96% → 96% |
+| 2024-12 | 69% → **88%** | 73% → **93%** | 5 → 2 | 100% → 100% |
+| 2025-06 | 62% → **77%** | 67% → **80%** | 2 → 1 | 92% → 92% |
+| 2025-12 | 91% → 91% | 80% → 80% | 1 → 1 | 100% → 100% |
+| 2026-06 | 84% → 84% | 80% → **87%** | 3 → 3 | 100% → 100% |
+| 2026-12 | 90% → 90% | 73% → 73% | 3 → 3 | 97% → 97% |
+| **Total** | | | **25 → 16** | |
+
+**Reading.** The screen lifts **additions F1 in every pre-2025 period** and cuts total false-positive
+additions from **25 to 16 (−36%)**. Removals are untouched (the screen is entry-only, as intended).
+The **2025-12 and 2026 rows are deliberately unchanged** — the two re-entries (中天科技 2025-12,
+上海电气 2026-06) remain false *negatives*, which is the correct non-leaky outcome: recovering them
+would require knowing their re-admission in advance.
+
+**Residual 16 FPs** are the still-open names (沪农商行 601825, 迎驾贡酒 603198, 亨通光电 600487,
+东阳光 600673, plus the §3.1 / §6 Tier 2–3 one-offs). Each needs its own contemporaneous news check
+before any further exclusion is justified.  
