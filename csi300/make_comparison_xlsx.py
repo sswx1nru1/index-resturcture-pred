@@ -16,7 +16,14 @@ Key diagnostic (see the user's question):
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def norm(code: str) -> str:
@@ -30,14 +37,14 @@ PERIODS = (
 )
 NAMES: dict[str, str] = {}
 for period in PERIODS:
-    ref = pd.read_csv(f"data/{period}/instrument_reference.csv", dtype={"code": "string"})
+    ref = pd.read_csv(ROOT / f"data/{period}/instrument_reference.csv", dtype={"code": "string"})
     for _, r in ref.iterrows():
         NAMES[norm(r["code"])] = r["symbol"]
 
 
 def load_official(period: str) -> dict:
     """Return removed set, added set, and {code: reserve_pos(1..15)}."""
-    adj = pd.read_csv(f"official/{period}_adjustment.csv", dtype={"code": "string"})
+    adj = pd.read_csv(ROOT / f"official/{period}_adjustment.csv", dtype={"code": "string"})
     removed = {norm(c) for c in adj.loc[adj["direction"] == "调出", "code"]}
     added = {norm(c) for c in adj.loc[adj["direction"] == "调入", "code"]}
     reserve = {
@@ -48,19 +55,19 @@ def load_official(period: str) -> dict:
 
 
 def official_final(period: str, off: dict) -> set[str]:
-    old = pd.read_csv(f"data/{period}/old_members.csv", dtype={"code": "string"})
+    old = pd.read_csv(ROOT / f"data/{period}/old_members.csv", dtype={"code": "string"})
     olds = {norm(c) for c in old["code"]}
     return (olds - off["removed"]) | off["added"]
 
 
 def our_output(period: str) -> set[str]:
-    out = pd.read_csv(f"predictions/{period}/output.csv", dtype={"code": "string"})
+    out = pd.read_csv(ROOT / f"predictions/{period}/output.csv", dtype={"code": "string"})
     return {norm(c) for c in out["code"]}
 
 
 def our_reserve(period: str) -> dict[str, int]:
     """Return {code: global_market_cap_rank} for our 15-name reserve list."""
-    res = pd.read_csv(f"predictions/{period}/reserve.csv", dtype={"code": "string"})
+    res = pd.read_csv(ROOT / f"predictions/{period}/reserve.csv", dtype={"code": "string"})
     out = {}
     for i, r in res.iterrows():
         out[norm(r["code"])] = int(r["rank"])  # global rank, not position
@@ -95,7 +102,7 @@ def main_note(code: str, typ: str, off_reserve: dict[str, int]) -> str:
 
 
 def build_main_sheet(period: str, off: dict, off_reserve: dict[str, int]) -> pd.DataFrame:
-    old = pd.read_csv(f"data/{period}/old_members.csv", dtype={"code": "string"})
+    old = pd.read_csv(ROOT / f"data/{period}/old_members.csv", dtype={"code": "string"})
     olds = {norm(c) for c in old["code"]}
     pred = our_output(period)
     official = official_final(period, off)
@@ -160,7 +167,7 @@ def build_reserve_sheet(period: str, off: dict, off_reserve: dict[str, int]) -> 
 
 
 def main() -> None:
-    writer = pd.ExcelWriter("pred_vs_official.xlsx", engine="openpyxl")
+    writer = pd.ExcelWriter(ROOT / "pred_vs_official.xlsx", engine="openpyxl")
     for period in PERIODS:
         off = load_official(period)
         off_reserve = off["reserve"]

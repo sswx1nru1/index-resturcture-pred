@@ -16,7 +16,14 @@ The three cutoffs passed to selection.run() follow §2.3.1 / §6.7:
   - resume_threshold    : a new name that had a > 25-trading-day consecutive
     halt may only enter 3 months after resuming → data cutoff minus 3 months.
 """
-import selection
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from csi300 import selection
 
 # cutoff date -> (chinext_star_cutoff, other_cutoff, resume_threshold)
 PERIODS = {
@@ -30,9 +37,9 @@ PERIODS = {
 
 for period, (chinext_star_cutoff, other_cutoff, resume_threshold) in PERIODS.items():
     constituents, reserve, n_added, n_removed = selection.run(
-        f"predictions/{period}/inputs.csv",
-        f"predictions/{period}/output.csv",
-        f"predictions/{period}/reserve.csv",
+        ROOT / f"predictions/{period}/inputs.csv",
+        ROOT / f"predictions/{period}/output.csv",
+        ROOT / f"predictions/{period}/reserve.csv",
         chinext_star_cutoff=chinext_star_cutoff,
         other_cutoff=other_cutoff,
         resume_threshold=resume_threshold,

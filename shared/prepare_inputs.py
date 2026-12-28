@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SCRIPT_DIR = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]  # repo root (this file lives in shared/)
 LONG_SUSPENSION_DAYS = 25
 
 
@@ -42,7 +42,7 @@ def read_table(path):
 
 def load_period_window(period):
     """从《六期日期与覆盖.csv》读取指定期间的观察窗口 (sample_start, sample_end)。"""
-    meta = pd.read_csv(SCRIPT_DIR / "六期日期与覆盖.csv", dtype=str)
+    meta = pd.read_csv(ROOT / "六期日期与覆盖.csv", dtype=str)
     row = meta.loc[meta["period"].str.strip() == period]
     if row.empty:
         raise ValueError(f"六期日期与覆盖.csv 中未找到期间 {period}")
@@ -84,7 +84,7 @@ def suspension_features(arr, dates):
 
 def compute_suspension(codes, window_start, window_end):
     """用 data/daily/ISSUSPEND.csv 计算各证券的停牌四字段，返回以 code 为索引的 DataFrame。"""
-    path = SCRIPT_DIR / "data" / "daily" / "ISSUSPEND.csv"
+    path = ROOT / "data" / "daily" / "ISSUSPEND.csv"
     header = pd.read_csv(path, nrows=0).columns.tolist()
     usecols = ["date"] + [c for c in codes if c in header]
     iss = pd.read_csv(path, usecols=usecols, dtype=str)
