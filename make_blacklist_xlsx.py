@@ -237,35 +237,11 @@ ROWS: list[tuple[str, str, str, int, str, str, str]] = [
     # gate — it blocked the correct sub-12-month adds and backfilled wrongly — not
     # real blacklist candidates, so they are dropped.
 
-    # ----------------------- STAR 50 not a blacklist (sorting) -----------------------
-    ("STAR 50", "688072", "拓荆科技", 1,
-     "2023-06",
-     "Not a blacklist",
-     "In official reserve 2023-06 → sorting"),
-    ("STAR 50", "688516", "奥特维", 1,
-     "2023-06",
-     "Not a blacklist",
-     "In official reserve 2023-06/12 → sorting"),
-    ("STAR 50", "688520", "神州细胞-U", 1,
-     "2023-06",
-     "Not a blacklist",
-     "In official reserve 2023-06/12 → sorting"),
-    ("STAR 50", "688567", "孚能科技", 1,
-     "2023-06",
-     "Not a blacklist",
-     "In official reserve 2023-06/12 → sorting"),
-    ("STAR 50", "688153", "唯捷创芯", 1,
-     "2024-06",
-     "Not a blacklist",
-     "In official reserve 2024-06 → sorting"),
-    ("STAR 50", "688387", "信科移动", 1,
-     "2024-06",
-     "Not a blacklist",
-     "In official reserve 2024-06/12 → sorting"),
-    ("STAR 50", "688617", "惠泰医疗", 1,
-     "2024-06",
-     "Not a blacklist",
-     "In official reserve 2024-06 → sorting"),
+    # The seven former "Not a blacklist (sorting)" rows (拓荆科技, 奥特维, 神州细胞-U,
+    # 孚能科技, 唯捷创芯, 信科移动, 惠泰医疗) were pre-fix reserve-order artefacts: the old
+    # "> 12 months" gate wrongly ADDed them while official only RESERVEd them. After the fix
+    # they are predicted correctly (in our reserve AND the official reserve, never added), so
+    # they are no longer false positives at all and are dropped — STAR 50 contributes no rows.
 ]
 
 VERDICT_ORDER = {
