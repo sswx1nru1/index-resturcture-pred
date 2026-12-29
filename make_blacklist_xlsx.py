@@ -228,17 +228,14 @@ ROWS: list[tuple[str, str, str, int, str, str, str]] = [
      "Not a blacklist",
      "Officially added 2025-12 → timing"),
 
-    # ----------------------- STAR 50 single-occurrence (watch) -----------------------
-    # No confirmed news blacklist for STAR 50 either; all FP-adds are single-hit
-    # and 7 of 9 are pure sorting (in the official reserve list).
-    ("STAR 50", "688281", "华秦科技", 1,
-     "2023-06",
-     "Unknown",
-     "Single FP-add, never officially added/reserved"),
-    ("STAR 50", "688778", "厦钨新能", 1,
-     "2023-06",
-     "Unknown",
-     "Single FP-add, never officially added/reserved"),
+    # ----------------------- STAR 50 -----------------------
+    # No blacklist entries. After the §3.1 listing-age-floor fix ("> 6 months"
+    # through 2024-06, "> 12 months" from 2024-12) STAR 50 reproduces add / remove
+    # / reserve at 100% in all six periods, so it has zero false-positive adds and
+    # nothing to watch. The former single-hit "Unknown" FP-adds (华秦科技 688281,
+    # 厦钨新能 688778 in 2023-06) were artifacts of the old uniform "> 12 months"
+    # gate — it blocked the correct sub-12-month adds and backfilled wrongly — not
+    # real blacklist candidates, so they are dropped.
 
     # ----------------------- STAR 50 not a blacklist (sorting) -----------------------
     ("STAR 50", "688072", "拓荆科技", 1,

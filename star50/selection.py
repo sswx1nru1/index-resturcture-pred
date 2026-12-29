@@ -4,11 +4,13 @@ Rules follow 《上证科创板50成份指数编制方案》 (STAR 50 Index Meth
 2020-12):
 
   - §3.1 sample space = securities listed on the STAR Market (incl. depositary
-    receipts) that have been listed for more than 12 months (this rule takes
-    effect once the number of STAR-listed securities with >12 months listing
-    reaches 100–150; the full sample satisfies it from 2023 onward). Excludes
-    names under delisting risk warning / with major legal violations, major
-    operating problems, or severely abnormal market behaviour.
+    receipts) that have been listed for more than 6 months, moving to more than
+    12 months once 100–150 STAR securities have >12 months listing. Empirically
+    the official index kept the "> 6 months" floor through the 2024-06 review
+    and applied "> 12 months" from 2024-12 — see the runner for the per-period
+    `listing_cutoff`. Excludes names under delisting risk warning / with major
+    legal violations, major operating problems, or severely abnormal market
+    behaviour.
   - §3.2(1) liquidity: rank by the previous year's daily-average turnover and
     drop the bottom 10% (keep the top 90%).
   - §3.2(2) rank the remaining securities by the previous year's daily-average
@@ -26,9 +28,13 @@ pipeline is deliberately trimmed):
     turnover cut.
   - NO long-suspension gate (not in the published methodology).
 
-Known simplification (v1): the §3.1 top-5 (listed > 3 months) / top-3 (listed
-> 1 month) exceptions require the listing-to-date daily market cap, which the
-input table does not carry, so v1 applies the uniform > 12-month listing rule.
+The §3.1.ii/iii fast-entry exceptions (top-5 by since-listing daily-average
+total market cap with > 3 months listing, or top-3 with > 1 month) are NOT
+implemented: across the 6 modelled reviews no official add came through them —
+every sub-12-month add (华大智造, 中无人机, 百利天恒, 芯联集成) ranks far
+outside the top-5 (19th, 39th, 45th, 27th respectively) and so entered via the
+ordinary "> 6 months" floor instead. The ordinary floor is fully sufficient to
+reproduce the official adds.
 """
 import sys
 from pathlib import Path
@@ -77,8 +83,11 @@ def run(input_path, output_path, reserve_path, listing_cutoff,
     # §3.1 exclusions: delisting risk warning (ST) / delisted.
     df = df[~_true(df["is_st"]) & ~_true(df["is_st_rqdata"]) & ~_true(df["is_exited"])]
 
-    # Listing age: > 12 months at the data-review cutoff.
-    df = df[df["listed_date"] <= pd.to_datetime(listing_cutoff)].reset_index(drop=True)
+    # Listing age (§3.1.i): the floor ("> 6 months" early, "> 12 months" from
+    # 2024-12) is encoded in the runner's `listing_cutoff`. The gate constrains
+    # NEW candidates only — sitting members (is_old_member) are exempt.
+    cutoff = pd.to_datetime(listing_cutoff)
+    df = df[(df["is_old_member"]) | (df["listed_date"] <= cutoff)].reset_index(drop=True)
 
     # STAR 50 has no suspension / loss gates — supply safe defaults so the
     # shared seat-filler has the columns it expects.
