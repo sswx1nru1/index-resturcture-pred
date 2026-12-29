@@ -1,0 +1,114 @@
+"""STAR 50 (科创50 / 000688.SH) periodic rebalancing — selection logic.
+
+Rules follow 《上证科创板50成份指数编制方案》(V1.1, 2020-12):
+
+  - §三.1 样本空间 = 科创板上市证券 (含存托凭证), 上市时间超过 12 个月
+    (待科创板上市满 12 个月的证券数量达 100–150 只后适用该口径; 至 2023 起
+    全样本满足). 被实施退市风险警示 / 存在重大违法违规、重大经营问题、市场表现
+    严重异常等不宜作为样本情形的除外.
+  - §三.2(1) 流动性: 按过去一年日均成交金额排名, 剔除后 10% (keep top 90%).
+  - §三.2(2) 剩余证券按过去一年日均总市值排名, 取前 50.
+  - §五.1 缓冲区: 市值排名前 40 的候选新样本优先进入, 前 60 的老样本优先保留;
+    每次调整数量原则上不超过 10% (≤ 5 of 50). 定期审核设备选名单.
+
+Differences from CSI 300/500 (the shared `gates` helpers are reused, but the
+pipeline is deliberately trimmed):
+
+  - NO financial-loss screen — 科创板 loss-makers (-U names) stay eligible.
+  - NO 综合排名 — STAR 50 is pure market-cap selection after a single turnover cut.
+  - NO long-suspension gate (not in the published methodology).
+
+Known simplification (v1): the §三.1 top-5 (listed > 3 months) / top-3 (listed
+> 1 month) exceptions require the listing-to-date daily market cap, which the
+input table does not carry, so v1 applies the uniform > 12-month listing rule.
+"""
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from shared import gates
+
+N = 50
+BUFFER_NEW = 40
+BUFFER_OLD = 60
+MAX_SWAPS = 5
+RESERVE_N = 5  # 10% of 50; 细则未给出具体数目, 待确认
+LIQUIDITY_KEEP = 0.9  # §三.2(1): drop the bottom 10% by turnover
+
+# §三.1 qualitative screen (重大违法违规 / 退市风险警示). Populated after
+# news verification; empty for the first run.
+#   code -> (first_period, last_period) inclusive
+BLACKLIST = {}
+
+
+def _true(s):
+    return s.astype(str).str.upper().eq("TRUE")
+
+
+def run(input_path, output_path, reserve_path, listing_cutoff,
+        period=None, blacklist=BLACKLIST):
+    """Run one STAR 50 period: read -> sample space -> select -> write.
+
+    Returns (constituents, reserve, n_added, n_removed).
+
+    listing_cutoff : listing date must be <= this date (§三.1.i, "> 12 months"
+                     at the data-review cutoff). The runner passes
+                     data-review-cutoff minus 12 months.
+    """
+    df = gates.load(input_path)
+    original_old = set(df.loc[df["is_old_member"], "code"])
+
+    # §三.1 sample space: 科创板 only.
+    df = df[_true(df["is_star"])].reset_index(drop=True)
+
+    # §三.1 exclusions: 退市风险警示 (ST) / delisted.
+    df = df[~_true(df["is_st"]) & ~_true(df["is_st_rqdata"]) & ~_true(df["is_exited"])]
+
+    # Listing age: > 12 months at the data-review cutoff.
+    df = df[df["listed_date"] <= pd.to_datetime(listing_cutoff)].reset_index(drop=True)
+
+    # STAR 50 has no suspension / loss gates — supply safe defaults so the
+    # shared seat-filler has the columns it expects.
+    df["exclude_new_susp"] = False
+    df["priority_remove"] = False
+    df["exclude_loss"] = False
+    if blacklist and period is not None:
+        df = gates.blacklist_screen(df, blacklist, period)
+    else:
+        df["exclude_blacklist"] = False
+
+    df = gates.liquidity_filter(df, new_frac=LIQUIDITY_KEEP, old_frac=LIQUIDITY_KEEP)
+    df = gates.rank_by_cap(df)
+
+    constituents = gates.select(df, N, BUFFER_NEW, BUFFER_OLD, MAX_SWAPS)
+
+    # STAR 50's liquidity rule (single 10% cut, no old-member relaxation) can drop
+    # sitting members. Those vacancies are involuntary — they must be refilled so
+    # the index keeps exactly 50 names, even when the voluntary swap cap (5) has
+    # already been hit.
+    if len(constituents) < N:
+        is_old = df["is_old_member"]
+        eligible = (~is_old) & ~df["exclude_new_susp"] & ~df["exclude_loss"] & ~df["exclude_blacklist"]
+        selected = set(constituents["code"])
+        extra = df[eligible & ~df["code"].isin(selected)].sort_values("rank").head(N - len(constituents))
+        constituents = pd.concat([constituents, extra])
+        constituents = constituents.sort_values("avg_market_cap", ascending=False).reset_index(drop=True)
+
+    reserve = gates.reserve_list(df, constituents, n=RESERVE_N)
+
+    out = constituents.drop(
+        columns=["rank", "exclude_new_susp", "priority_remove",
+                 "exclude_loss", "exclude_blacklist"],
+        errors="ignore",
+    )
+    out.to_csv(output_path, index=False)
+    reserve[gates.RESERVE_COLUMNS].to_csv(reserve_path, index=False)
+
+    added = set(constituents["code"]) - original_old
+    removed = original_old - set(constituents["code"])
+    return constituents, reserve, len(added), len(removed)

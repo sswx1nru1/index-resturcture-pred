@@ -1,9 +1,11 @@
 # index-restructure-pred
 
-A-share index periodic-rebalancing predictor for **CSI 300 (沪深300)** and
-**CSI 500 (中证500)**. For each semi-annual review (June / December) it
-reproduces the official constituent changes from the index methodology:
-sample-space gates → buffer selection → reserve list.
+A-share index periodic-rebalancing predictor for **CSI 300 (沪深300)**,
+**CSI 500 (中证500)**, **SSE 50 (上证50)** and **STAR 50 (科创50)**. For each
+review it reproduces the official constituent changes from the index
+methodology: sample-space gates → buffer selection → reserve list. CSI 300/500
+and SSE 50 review semi-annually (June / December); STAR 50 reviews quarterly,
+of which the June / December reviews are modelled here.
 
 ## Layout
 
@@ -30,6 +32,16 @@ sample-space gates → buffer selection → reserve list.
 │   ├── fetch_official.py      # download + parse official rebalance data from
 │   │                          #   csindex.com.cn -> official/csi500/*.csv
 │   └── compare_official.py    # precision/recall vs official adjustments
+│
+├── sse50/             SSE 50 (上证50) selection
+│   ├── selection.py           # N=50, buffer 40/60, 5 swaps, 综合排名 (cap+turnover
+│   │                          #   rank-sum), sample space = 上证180 members
+│   └── source_historical.py   # run 2023-06 .. 2025-12
+│
+├── star50/            STAR 50 (科创50) selection
+│   ├── selection.py           # N=50, buffer 40/60, 5 swaps, 科创板 sample space,
+│   │                          #   bottom-10% turnover cut, cap-rank top 50
+│   └── source_historical.py   # run 2023-06 .. 2025-12
 │
 ├── data/<period>/     raw inputs (instrument_reference, market_base,
 │                      financial_profit, old_members, st_status, …,
@@ -58,6 +70,10 @@ own location, so the working directory does not matter).
 # CSI 500 — all eight periods
 .venv/bin/python csi500/source_historical.py
 
+# SSE 50 / STAR 50 — six historical periods (2023-06 .. 2025-12)
+.venv/bin/python sse50/source_historical.py
+.venv/bin/python star50/source_historical.py
+
 # (re)build official CSI 500 seed data from csindex.com.cn (needs network)
 .venv/bin/python csi500/fetch_official.py
 
@@ -70,6 +86,8 @@ own location, so the working directory does not matter).
 Outputs land in `predictions/<period>/`:
 - CSI 300 → `output.csv`, `reserve.csv`
 - CSI 500 → `csi500_output.csv`, `csi500_reserve.csv`
+- SSE 50 → `sse50_output.csv`, `sse50_reserve.csv`
+- STAR 50 → `star50_output.csv`, `star50_reserve.csv`
 
 ## Key methodology notes
 
@@ -81,6 +99,15 @@ Outputs land in `predictions/<period>/`:
   (see `csi300/selection.py` and `differences_report.md` §7).
 - **CSI 500** uses buffer 400/600, ≤50 swaps, 25-name reserve, and excludes the
   CSI 300 sample + top-300-by-cap (§2.1 of the 中证200/500/700/800 methodology).
+- **SSE 50** (《上证50指数编制方案》) selects from the 上证180 sample by 综合排名
+  (日均总市值排名 + 日均成交金额排名, 两排名相加), buffer 40/60, ≤5 swaps. The
+  package ships only 上证180's *prior* membership (`000010.SH_old_members.csv`),
+  which is used as the sample-space proxy — 上证180's own turnover is not
+  modelled (its methodology is not included; see `sse50/source_historical.py`).
+- **STAR 50** (《上证科创板50成份指数编制方案》V1.1) cuts the sample to 科创板
+  (listed > 12 months), drops the bottom 10% by turnover, then takes the top 50
+  by market cap, buffer 40/60, ≤5 swaps. There is **no** financial-loss screen
+  (科创 loss-makers stay eligible) and no long-suspension gate.
 
 ## CSI 500 official seed data
 
