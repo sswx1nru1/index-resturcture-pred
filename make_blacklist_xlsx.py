@@ -1,7 +1,8 @@
-"""Build blacklist_combined.xlsx — CSI 300 + CSI 500 qualitative blacklists in one sheet.
+"""Build blacklist_combined.xlsx — CSI 300 + CSI 500 + SSE 50 + STAR 50
+qualitative blacklists in one sheet.
 
 Mirrors the format of csi300/blacklist.xlsx (Code, Name, Times excluded,
-Periods, Verdict, News/support) but adds an `Index` column so both indices'
+Periods, Verdict, News/support) but adds an `Index` column so all four indices'
 entries live side by side.
 
 Verdicts:
@@ -196,6 +197,78 @@ ROWS: list[tuple[str, str, str, int, str, str, str]] = [
      "2026-12",
      "Not a blacklist",
      "In official reserve 2024-12 → sorting error, NOT blacklist"),
+
+    # ----------------------- SSE 50 potential blacklist -----------------------
+    # NOTE: no news-verified (confirmed) blacklist exists for SSE 50. The two
+    # recurring hard-reject names below are mega-cap blue chips — recurring
+    # FP-adds driven by the SSE 180 prior-membership sample-space proxy, NOT by
+    # any violation. Verify before ever promoting them to the gate.
+    ("SSE 50", "601138", "工业富联", 5,
+     "2023-12, 2024-06, 2024-12, 2025-06, 2025-12",
+     "Potential blacklist",
+     "Never officially added/reserved. No violation known — recurring FP-add is a sample-space proxy artifact (low free-float), not a news exclusion; verify."),
+    ("SSE 50", "600919", "江苏银行", 4,
+     "2024-06, 2024-12, 2025-06, 2025-12",
+     "Potential blacklist",
+     "Never officially added/reserved. No violation known — recurring FP-add is a sample-space proxy artifact; verify."),
+
+    # ----------------------- SSE 50 single-occurrence (watch) -----------------------
+    ("SSE 50", "601688", "华泰证券", 1,
+     "2024-06",
+     "Unknown",
+     "Single FP-add, never officially added/reserved"),
+
+    # ----------------------- SSE 50 not a blacklist (timing) -----------------------
+    ("SSE 50", "600104", "上汽集团", 1,
+     "2025-06",
+     "Not a blacklist",
+     "Officially added 2025-12 → timing"),
+    ("SSE 50", "603019", "中科曙光", 1,
+     "2025-06",
+     "Not a blacklist",
+     "Officially added 2025-12 → timing"),
+
+    # ----------------------- STAR 50 single-occurrence (watch) -----------------------
+    # No confirmed news blacklist for STAR 50 either; all FP-adds are single-hit
+    # and 7 of 9 are pure sorting (in the official reserve list).
+    ("STAR 50", "688281", "华秦科技", 1,
+     "2023-06",
+     "Unknown",
+     "Single FP-add, never officially added/reserved"),
+    ("STAR 50", "688778", "厦钨新能", 1,
+     "2023-06",
+     "Unknown",
+     "Single FP-add, never officially added/reserved"),
+
+    # ----------------------- STAR 50 not a blacklist (sorting) -----------------------
+    ("STAR 50", "688072", "拓荆科技", 1,
+     "2023-06",
+     "Not a blacklist",
+     "In official reserve 2023-06 → sorting"),
+    ("STAR 50", "688516", "奥特维", 1,
+     "2023-06",
+     "Not a blacklist",
+     "In official reserve 2023-06/12 → sorting"),
+    ("STAR 50", "688520", "神州细胞-U", 1,
+     "2023-06",
+     "Not a blacklist",
+     "In official reserve 2023-06/12 → sorting"),
+    ("STAR 50", "688567", "孚能科技", 1,
+     "2023-06",
+     "Not a blacklist",
+     "In official reserve 2023-06/12 → sorting"),
+    ("STAR 50", "688153", "唯捷创芯", 1,
+     "2024-06",
+     "Not a blacklist",
+     "In official reserve 2024-06 → sorting"),
+    ("STAR 50", "688387", "信科移动", 1,
+     "2024-06",
+     "Not a blacklist",
+     "In official reserve 2024-06/12 → sorting"),
+    ("STAR 50", "688617", "惠泰医疗", 1,
+     "2024-06",
+     "Not a blacklist",
+     "In official reserve 2024-06 → sorting"),
 ]
 
 VERDICT_ORDER = {
