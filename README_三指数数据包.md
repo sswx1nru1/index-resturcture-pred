@@ -1,15 +1,15 @@
-# 中证500、上证50、科创50历史成分调整研究数据
+# CSI 500, SSE 50, STAR 50 Historical Constituent-Adjustment Research Data
 
-范围为2023、2024、2025年各6月和12月，共六期。日期、行情窗口和财务参考与已提供的沪深300包一致，见六期日期与覆盖.csv。
+Scope: June and December of 2023, 2024, and 2025 — six periods total. Dates, market windows and financial references are identical to the CSI 300 package already provided; see 六期日期与覆盖.csv.
 
-每期data目录包含三个指数各自的旧成分和合并输入表，文件前缀分别为000905.SH、000016.SH、000688.SH。is_old_member按该指数当期旧成分标记。另提供000010.SH_old_members.csv作为上证180辅助输入。
+Each period's data directory contains the three indices' own old members and merged input tables, prefixed 000905.SH, 000016.SH and 000688.SH respectively. is_old_member is marked per that index's current-period old members. 000010.SH_old_members.csv is also provided as an auxiliary SSE 180 input.
 
-中证500研究需按当期规则处理与沪深300的关系，请使用上一材料包中同一期沪深300旧名单及你自己的沪深300预测结果。上证50需按当期规则处理上证180样本空间，请使用辅助名单并独立判断其预测调整的影响。科创50应自行按科创板样本空间筛选，合并表保留全市场输入以便独立实现规则。
+The CSI 500 study must handle its relationship with the CSI 300 per the current-period rules — use the same-period CSI 300 old list from the previous package and your own CSI 300 predictions. SSE 50 must handle the SSE 180 sample space per the current-period rules — use the auxiliary list and independently judge the impact of its predicted adjustments. STAR 50 should screen the STAR Market sample space itself; the merged table keeps the whole-market input so you can implement the rules independently.
 
-market_base.csv为统一市场指标，instrument_reference.csv包含证券代码、名称和上市日期，st_status.csv为历史RQData ST，financial_profit.csv为限定历史可得时点的扣非净利润参考。6月用上年年报，12月用当年中报。该财务字段如何适用于各指数，请依据当期规则判断。财务缺失保留空值，各指数的财务资格条件应分别实现。
+market_base.csv is the unified market metrics, instrument_reference.csv contains security code, name and listing date, st_status.csv is the historical RQData ST, and financial_profit.csv is the deducted non-recurring net profit reference limited to the historically available points. June uses the prior-year annual report, December the current-year interim report. Judge per the current-period rules how this financial field applies to each index. Missing financials keep nulls; implement each index's financial-eligibility condition separately.
 
-daily目录是六期共用日频数据。成交额源单位千元，汇总avg_turnover已换算为元；total_A及avg_market_cap为A股总市值，单位元。请核验当期指数规则要求的总市值定义。上市天数、停牌、ST及退市标记均在对应文件中。严格按六期各自截止日截取，保留已退市证券以避免存续偏差。
+The daily directory is the six-period shared daily data. The turnover source unit is thousand CNY; the summary avg_turnover is already converted to CNY; total_A and avg_market_cap are A-share total market cap in CNY. Verify the total-market-cap definition the current-period index rules require. Listing days, suspension, ST and delisting flags are all in the corresponding files. Cut strictly to each period's own cutoff date, and keep delisted securities to avoid survivorship bias.
 
-历史行情来自本次办公机回取，可能包含后续修订。市场汇总沿用现有预处理，起算为上市交易日数大于6、剔除停牌日，市值缺失不前填。证券名称可能反映后续更名，资格判断依据历史状态。部分旧成分可能因长期停牌等原因没有窗口有效市场均值，合并表以market_data_missing标记，保留该证券并结合日频停牌数据处理。财务缺失、定性负面事件、异常交易及专家审议等需保留待核标记。
+Historical quotes come from this office-machine fetch and may include later revisions. The market summaries reuse the existing preprocessing: start counting from more than 6 listed trading days, exclude suspended days, don't forward-fill missing caps. Security names may reflect later renames; judge eligibility from historical status. Some old members may lack a valid in-window market average due to long suspension etc.; the merged table marks these with market_data_missing — keep the security and handle it with the daily suspension data. Financial missingness, qualitative negative events, abnormal trading and expert review must keep to-be-verified flags.
 
-本包附项目留存的规则参考文件。请确认各期实际有效版本及修订条款。分别提交三个指数六期调入、调出及完整预测成分、可重跑代码和规则说明。
+This package includes the rule reference files the project kept. Confirm the actually-effective version and amendment clauses for each period. Separately submit, for each of the three indices, the six-period add/remove and full predicted membership, re-runnable code, and a rule note.

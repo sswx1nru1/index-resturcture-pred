@@ -1,96 +1,96 @@
-# 沪深300定期调样研究
+# CSI 300 Periodic Rebalancing Research
 
-请阅读 rules 里的《沪深300指数编制方案》和《股票指数样本调整规则》，独立实现定期选样，对两批历史模拟各做一遍选样，再对照正式公告。
+Read 《沪深300指数编制方案》(CSI 300 Index Methodology) and 《股票指数样本调整规则》(Sample Adjustment Rules) in rules/, independently implement the periodic selection, run it for both historical simulation batches, then compare against the official announcements.
 
-- **第一阶段**：2026 年 6 月、12 月两期。
-- **历史六期**：2023、2024、2025 年每年 6 月、12 月共六期。
+- **Phase 1**: the June 2026 and December 2026 periods.
+- **Six historical periods**: June and December of 2023, 2024, and 2025.
 
-## 数据目录
+## Data layout
 
 ```
 data/
-  2023-06/ … 2025-12/   六期汇总表，六期共用 data/daily/ 日频源
-  2026-06/ 2026-12/     两期汇总表，各带自己的 daily/ 窗口切片
-  daily/                六期共用日频源（2022-03 ~ 2025-10）
+  2023-06/ … 2025-12/   six-period summary tables; the six periods share the data/daily/ daily source
+  2026-06/ 2026-12/     two-period summary tables, each with its own daily/ window slice
+  daily/                shared daily source for the six periods (2022-03 ~ 2025-10)
 predictions/
-  <period>/             每期选样输入与结果：inputs.csv / output.csv / reserve.csv
+  <period>/             per-period selection inputs & results: inputs.csv / output.csv / reserve.csv
 ```
 
-每期旧名单 300 只，来自相应观察日的 RQData 指数成分。六期的观察窗口、旧名单日期及财务时点见 `六期日期与覆盖.csv`。
+Each period's old list has 300 names, taken from the RQData index membership at the relevant observation day. The six periods' observation windows, old-list dates and financial reference points are in `六期日期与覆盖.csv`.
 
-## 各期输入时点
+## Per-period input points
 
-### 第一阶段（2026）
+### Phase 1 (2026)
 
-| 输入时点 | 2026 年 6 月调样 | 2026 年 12 月调样 |
+| Input point | June 2026 rebalance | December 2026 rebalance |
 | --- | --- | --- |
-| 行情观察窗口 | 2025-05-01 至 2026-04-30 | 2025-11-01 至 2026-10-30，10 月最后一个交易日 |
-| 旧成分、ST、退市和历史停牌观察日 | 2026-04-30 | 2026-10-30 |
-| 财务参考 | 截至 2026-04-30 可见的 2025 年报扣非净利润 | 截至 2026-11-06 可见的 2026 年三季报扣非净利润 |
+| Market observation window | 2025-05-01 to 2026-04-30 | 2025-11-01 to 2026-10-30 (last trading day of October) |
+| Old members, ST, delisting & historical suspension observation day | 2026-04-30 | 2026-10-30 |
+| Financial reference | FY2025 annual-report deducted non-recurring net profit, visible as of 2026-04-30 | 2026 Q3-report deducted non-recurring net profit, visible as of 2026-11-06 |
 
-### 历史六期（2023—2025）
+### Six historical periods (2023—2025)
 
-观察窗口、旧名单日期及财务时点见 `六期日期与覆盖.csv`。财务参考沿用旧 predict 脚本的报告期选择：**6 月用上一年度年报，12 月用当年中报**。profit 为扣非净利润，单位元，info_date 为信息可得日，查询限定在 4 月 30 日或 10 月 31 日及以前。
+Observation windows, old-list dates and financial reference points are in `六期日期与覆盖.csv`. The financial reference keeps the old predict script's report-period choice: **June uses the prior-year annual report, December uses the current-year interim report**. `profit` is deducted non-recurring net profit in CNY, `info_date` is the availability date, and the query is limited to on-or-before April 30 / October 31.
 
-## 单期汇总表
+## Single-period summary tables
 
-各期汇总表按 code 关联，例如 000001.SZ。市场基础表覆盖广泛的证券池，旧名单用于识别老样本。证券简称可由证券主表关联。
+Each period's summary tables are joined on code, e.g. 000001.SZ. The market base table covers a broad securities pool; the old list identifies old members. Security names can be joined from the security master table.
 
-### 第一阶段（2026）六张表
+### Phase 1 (2026) six tables
 
-| 文件 | 主要字段 |
+| File | Main fields |
 | --- | --- |
-| market_base.csv | avg_turnover 日均成交额（元），avg_market_cap 日均 A 股总市值（元），trading_days 为上市天数过滤后成交额非零的天数，turnover_observations 和 market_cap_observations 为各指标观测数，listed_days_as_of 为观察日上市交易日数，is_st 和 is_exited 为本地库状态，带 known 的列表示状态已知 |
-| old_members.csv | 调整前成分代码，每期 300 只 |
-| instrument_reference.csv | 证券简称 symbol、上市日期 listed_date、退市日期 de_listed_date、证券类型 type |
-| st_status.csv | 米筐 ST 状态 is_st_rqdata 及其已知标记 is_st_known（拼接后改名为 is_st_rqdata_known），可和本地 ST 交叉检查 |
-| financial_profit.csv | quarter 报告期，info_date 信息可得日，profit 扣非净利润（元），profit_available 表示是否取得数值 |
-| suspension.csv | 观察日是否停牌、窗口内停牌天数、最大连续停牌天数、最近一次长停牌后的复牌日期 |
+| market_base.csv | avg_turnover daily-average turnover (CNY), avg_market_cap daily-average A-share total market cap (CNY), trading_days the number of days with non-zero turnover after the listing-day filter, turnover_observations and market_cap_observations the per-metric observation counts, listed_days_as_of the number of listed trading days as of the observation day, is_st and is_exited local-library status, columns with known indicate the status is known |
+| old_members.csv | pre-rebalance constituent codes, 300 per period |
+| instrument_reference.csv | security name symbol, listing date listed_date, delisting date de_listed_date, security type type |
+| st_status.csv | Ricequant ST status is_st_rqdata and its known flag is_st_known (renamed to is_st_rqdata_known after the join), for cross-checking against the local ST |
+| financial_profit.csv | quarter report period, info_date availability date, profit deducted non-recurring net profit (CNY), profit_available whether a value was obtained |
+| suspension.csv | whether suspended on the observation day, in-window suspended days, max consecutive suspended days, resume date after the most recent long halt |
 
-### 历史六期表
+### Six historical periods tables
 
-data/2023-06 … data/2025-12 各目录提供 old_members.csv（调整前成分）、instrument_reference.csv（证券名称和上市日期）、st_status.csv（历史 RQData ST）、financial_profit.csv（时点扣非净利润）、market_base.csv（市场预处理）和 inputs_merged.csv（按证券代码合并的选样输入）。可直接读取合并表，is_old_member 表示老样本。合并表以当期历史证券主表为范围，保留当时的证券集合。
+The data/2023-06 … data/2025-12 directories provide old_members.csv (pre-rebalance members), instrument_reference.csv (security names and listing dates), st_status.csv (historical RQData ST), financial_profit.csv (point-in-time deducted non-recurring net profit), market_base.csv (market preprocessing) and inputs_merged.csv (selection input merged by security code). You can read the merged table directly; is_old_member marks old members. The merged table is scoped to the period's historical security master and keeps that period's security universe.
 
-与第一阶段相比：无 suspension.csv（停牌连续性和复牌日期需从日频 ISSUSPEND 自行重算）；market_base.csv 增加 eligible_observations、market_cap_missing_on_eligible_days、is_star、is_sse；st_status.csv 无 is_st_known。
+Compared with phase 1: no suspension.csv (suspension continuity and resume dates must be recomputed from the daily ISSUSPEND); market_base.csv adds eligible_observations, market_cap_missing_on_eligible_days, is_star, is_sse; st_status.csv has no is_st_known.
 
-## 拼接
+## Merging
 
-第一阶段可从解压目录运行以下命令。脚本只负责按代码拼接，保留缺失值，输出到 predictions/<period>/inputs.csv。
+For phase 1, run the following from the extracted directory. The script only joins on code, preserves missing values, and writes to predictions/<period>/inputs.csv.
 
     python prepare_inputs.py data/2026-06 predictions/2026-06/inputs.csv
     python prepare_inputs.py data/2026-12 predictions/2026-12/inputs.csv
 
-历史六期已提供合并表 data/<period>/inputs_merged.csv，无需再拼。选样结果由 source_*.py 写入 predictions/<period>/output.csv 与 reserve.csv。
+The six historical periods already ship the merged table data/<period>/inputs_merged.csv, so no joining is needed. Selection results are written by source_*.py to predictions/<period>/output.csv and reserve.csv.
 
-## 日频复算
+## Daily recomputation
 
-日频表行是日期，列是证券代码。S_DQ_AMOUNT 为日成交额（源单位千元，market_base 中 avg_turnover 已换算为元），total_A 为 A 股总市值（元），ISSUSPEND 为停牌标记，LISTEDDAYS 为上市交易日数，EXIT 为退市标记。空白表示源表缺值。直接使用汇总表做选样时无需读这些日频文件。
+The daily table has dates as rows and security codes as columns. S_DQ_AMOUNT is daily turnover (source unit thousand CNY; market_base's avg_turnover is already converted to CNY), total_A is A-share total market cap (CNY), ISSUSPEND is the suspension flag, LISTEDDAYS is the number of listed trading days, EXIT is the delisting flag. Blank means the source table has a missing value. You don't need to read these daily files if you use the summary tables directly.
 
-- **第一阶段**：每期 daily 目录是观察窗口内的原始表切片，证券列按当期历史证券主表裁剪，trade_dates.csv 取自成交额表的日期轴。日频表来自 2026 年 12 月回取的办公机数据，已按两期窗口截取，12 月市值另截到 10 月 29 日以对齐归档市值截止日，历史修订仍可能造成与归档汇总的差异。
-- **历史六期**：data/daily 是六期共用的日频源，日期范围从 2022 年 3 月延伸至 2025 年 10 月，日期轴即 date 列（无 trade_dates.csv），另含 ST.csv（本地历史 ST 标记，供交叉核验）。日频文件含已退市证券，请结合当期证券信息和状态判断样本空间，并严格切到各期截止日。
+- **Phase 1**: each period's daily directory is the raw-table slice within the observation window, with the security columns clipped to the period's historical security master; trade_dates.csv is the date axis taken from the turnover table. The daily tables come from the office-machine fetch in December 2026, already sliced to the two periods' windows; the December market cap is additionally sliced to October 29 to align with the archived cap cutoff. Historical revisions may still cause differences from the archived summaries.
+- **Six historical periods**: data/daily is the shared daily source, spanning March 2022 to October 2025, with the date axis as the date column (no trade_dates.csv), plus ST.csv (local historical ST flags for cross-checking). The daily files include delisted securities — use the period's security info and status to determine the sample space, and cut strictly to each period's cutoff date.
 
-## 市场预处理口径
+## Market preprocessing conventions
 
-统一复用项目现有运行内核。历史汇总按归档口径使用上市交易日数大于 6 的观测。
+Uniformly reuse the project's existing runtime kernel. Historical summaries use observations with more than 6 listed trading days under the archive convention.
 
-- 六期：日均指标取窗口内上市交易日数大于 6 且非停牌的有效观测，市值缺失不前填。eligible_observations 为理论有效观测数，market_cap_missing_on_eligible_days 为其中市值缺失数。可用日频数据自行重算，包括停牌连续性和复牌日期。
-- 第一阶段：6 月市场表按历史时点重建，市值过滤上市天数、停牌后前值填充再取均值；12 月直接对已有市值观测取均值，原始市值到 10 月 29 日，其他市场数据到 10 月 30 日。
+- Six periods: daily-average metrics use valid observations with more than 6 listed trading days and not suspended; missing market caps are not forward-filled. eligible_observations is the theoretical valid-observation count, market_cap_missing_on_eligible_days is the count of missing caps among them. You may recompute from the daily data yourself, including suspension continuity and resume dates.
+- Phase 1: the June market table is rebuilt at the historical point in time, filtering market cap by listing days and forward-filling after suspension before averaging; December directly averages the existing cap observations — the raw market cap runs to October 29, other market data to October 30.
 
-复算时请说明起算、停牌、缺失及补值口径。代码的起算边界与规则原文需在复算说明中记录。
+When recomputing, state the conventions for the start day, suspension, missing values and filling. The code's start boundary and the rule text must be recorded in the recomputation notes.
 
-## 财务参考与规则对应
+## Financial reference and rule mapping
 
-- 扣非净利润是给定财务参考，请自行说明它与规则用语的对应关系；空值及缺失标记保留，科创板请结合规则相应条款处理。
-- 选样只预测换样，不需要收盘价或自由流通股本。上市以来的完整日均市值、观察日后停复牌、负面事件、财报质量、价格异常与专家审议等定性例外，无法仅凭包内字段完整核验，请列为待核验。
-- 规则请按各调整期当时有效版本使用。
+- Deducted non-recurring net profit is the given financial reference — explain its mapping to the rule's terminology yourself; keep nulls and missing flags, and handle the STAR Market per the rule's relevant clause.
+- Selection only predicts the changes; no closing price or free-float share count is needed. Full daily-average market cap since listing, post-observation-day suspension/resumption, negative events, financial-report quality, price anomalies and expert review are qualitative exceptions that cannot be fully verified from the package fields — list them as to-be-verified.
+- Use the rule version in effect for each adjustment period.
 
-## 核对提示
+## Cross-check hints
 
-- 历史证券主表返回的 symbol 可能保留后续更名，名称只用于显示。历史资格应依据代码、历史 ST 和退市状态判断。
-- 六期共有 23 条证券期次缺少指定报告期的财务参考，均为非老成分，已列在 `财务缺失核对.csv`。缺失值请保留待核标记。表中市值排名是未施加完整上市资格条件的宽口径排查结果，用于数据检查。
+- The symbol returned by the historical security master may reflect later renames; names are for display only. Historical eligibility should be judged from code, historical ST and delisting status.
+- Across the six periods, 23 security-periods lack the financial reference for the specified report period — all non-old members, listed in `财务缺失核对.csv`. Keep the missing values with a to-be-verified flag. The market-cap ranks in that table are a broad-screen result without the full listing-eligibility condition, for data checking only.
 
-## 提交内容
+## Deliverables
 
-1. 每期一份预测调入、调出及完整成分表。给出证券代码、名称、调入调出理由，以及决定边界的成交额和市值排名。
-2. 能用同一套逻辑重跑各期的代码或工作簿，并附简短运行说明。
-3. 一页规则与数据说明。写清样本空间、缓冲区、换样数量约束、并列和数据缺失处理，并挑出几只接近换样边界的股票解释判断。
+1. One predicted add/remove list and the full constituent table per period, giving code, name, add/remove reason, and the turnover and market-cap ranks that decide the boundary.
+2. Code or a workbook that can re-run each period with one consistent logic, plus a short run description.
+3. A one-page rule & data note: state the sample space, buffer, swap-count constraint, tie-breaking and missing-data handling, and pick a few stocks near the rebalance boundary to explain the judgement.

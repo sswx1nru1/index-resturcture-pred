@@ -1,23 +1,29 @@
-'''按证券代码拼接单期历史汇总输入，保留缺失值。Python 3 + pandas。
+'''Join one period's historical summary inputs by security code, preserving
+missing values. Python 3 + pandas.
 
-支持两种单期目录：
+Two single-period directory layouts are supported:
 
-1. 2026 期（第一阶段）：目录含 market_base.csv / old_members.csv /
-   instrument_reference.csv / st_status.csv / financial_profit.csv /
-   suspension.csv，按 code 拼接。
+1. The 2026 period (phase 1): the directory contains market_base.csv /
+   old_members.csv / instrument_reference.csv / st_status.csv /
+   financial_profit.csv / suspension.csv, joined on code.
 
-2. 历史六期（2023—2025）：目录含 inputs_merged.csv（已按 code 合并），
-   但缺 suspension.csv。停牌三字段改用 data/daily/ISSUSPEND.csv 按
-   《六期日期与覆盖.csv》中的观察窗口重算：
+2. The six historical periods (2023—2025): the directory contains
+   inputs_merged.csv (already merged on code) but lacks suspension.csv. The
+   suspension fields are instead recomputed from data/daily/ISSUSPEND.csv over
+   the observation window in 《六期日期与覆盖.csv》:
 
-     currently_suspended            观察日（窗口末日）是否停牌
-     suspension_days_in_window      窗口内停牌交易日数
-     max_consecutive_suspension_days 窗口内最大连续停牌交易日数
-     latest_resume_after_over_25_days 最近一次超过 25 个交易日长停后的
-                                      复牌日期；仍在停牌（未复牌）则为空
+     currently_suspended            whether suspended on the observation day
+                                    (the last day of the window)
+     suspension_days_in_window      number of suspended trading days in the window
+     max_consecutive_suspension_days max consecutive suspended trading days in the window
+     latest_resume_after_over_25_days  the resume date after the most recent
+                                       long halt of over 25 trading days; empty
+                                       if still suspended (not yet resumed)
 
-   复牌日取长停段结束后的第一个非停牌交易日；停牌段跨越窗口边界时只按
-   窗口内可见部分计算，请在复算说明中记录该口径。
+   The resume date is the first non-suspended trading day after a long halt
+   segment ends; when a suspension segment crosses the window boundary, only the
+   part visible inside the window is counted — record that convention in the
+   recomputation notes.
 '''
 import argparse
 from pathlib import Path
@@ -33,27 +39,28 @@ def read_table(path):
     table = pd.read_csv(path, dtype={"code": "string"})
     table["code"] = table["code"].str.strip().str.upper()
     if not table["code"].str.fullmatch(r"[0-9]{6}\.[A-Z]{2}", na=False).all():
-        raise ValueError(f"{path.name} 含无效证券代码")
+        raise ValueError(f"{path.name} contains invalid security codes")
     table = table.set_index("code")
     if not table.index.is_unique:
-        raise ValueError(f"{path.name} 含重复证券代码")
+        raise ValueError(f"{path.name} contains duplicate security codes")
     return table
 
 
 def load_period_window(period):
-    """从《六期日期与覆盖.csv》读取指定期间的观察窗口 (sample_start, sample_end)。"""
+    """Read the observation window (sample_start, sample_end) for a period from 《六期日期与覆盖.csv》."""
     meta = pd.read_csv(ROOT / "六期日期与覆盖.csv", dtype=str)
     row = meta.loc[meta["period"].str.strip() == period]
     if row.empty:
-        raise ValueError(f"六期日期与覆盖.csv 中未找到期间 {period}")
+        raise ValueError(f"period {period} not found in 六期日期与覆盖.csv")
     r = row.iloc[0]
     return r["sample_start"], r["sample_end"]
 
 
 def suspension_features(arr, dates):
-    """对单只证券的窗口内停牌序列（bool，True=停牌）计算四个停牌字段。
+    """Compute the four suspension fields for one security's in-window suspension
+    series (bool, True = suspended).
 
-    dates: datetime64 数组，与 arr 同序。返回 (currently, days, max_cons, resume)。
+    dates: datetime64 array, same order as arr. Returns (currently, days, max_cons, resume).
     """
     n = len(arr)
     if n == 0:
@@ -61,7 +68,7 @@ def suspension_features(arr, dates):
     days = int(arr.sum())
     currently = bool(arr[-1])
     max_cons = 0
-    resume = None  # np.datetime64 或 None
+    resume = None  # np.datetime64 or None
     i = 0
     while i < n:
         if arr[i]:
@@ -71,7 +78,8 @@ def suspension_features(arr, dates):
             run_len = j - i
             if run_len > max_cons:
                 max_cons = run_len
-            # 已复牌的长停段（j < n 表示段后仍有交易日，即已复牌）
+            # A long halt segment that has already resumed (j < n means there are
+            # trading days after the segment, i.e. it resumed)
             if run_len > LONG_SUSPENSION_DAYS and j < n:
                 d = dates[j]
                 if resume is None or d > resume:
@@ -83,7 +91,8 @@ def suspension_features(arr, dates):
 
 
 def compute_suspension(codes, window_start, window_end):
-    """用 data/daily/ISSUSPEND.csv 计算各证券的停牌四字段，返回以 code 为索引的 DataFrame。"""
+    """Compute the four suspension fields for each security from data/daily/ISSUSPEND.csv,
+    returning a DataFrame indexed by code."""
     path = ROOT / "data" / "daily" / "ISSUSPEND.csv"
     header = pd.read_csv(path, nrows=0).columns.tolist()
     usecols = ["date"] + [c for c in codes if c in header]
@@ -94,7 +103,7 @@ def compute_suspension(codes, window_start, window_end):
     )
     iss = iss.loc[mask].reset_index(drop=True)
     dates = iss["date"].to_numpy()
-    iss = iss.drop(columns="date").eq("True")  # "True" -> True，其余（含缺值）-> False
+    iss = iss.drop(columns="date").eq("True")  # "True" -> True, everything else (incl. missing) -> False
 
     rows = {}
     for code in iss.columns:
@@ -112,7 +121,7 @@ def compute_suspension(codes, window_start, window_end):
         }
     )
 
-    # 日频表中缺失的证券给默认值：未停牌
+    # Securities missing from the daily table get defaults: not suspended
     missing = [c for c in codes if c not in result.index]
     if missing:
         default = pd.DataFrame(
@@ -130,11 +139,11 @@ def compute_suspension(codes, window_start, window_end):
 
 
 def build_from_tables(period_dir, output):
-    """第一阶段 2026 期：六张表按 code 拼接。"""
+    """Phase-1 2026 period: join the six tables on code."""
     market = read_table(period_dir / "market_base.csv")
     old = read_table(period_dir / "old_members.csv")
     if len(old) != 300 or len(old.index.difference(market.index)):
-        raise ValueError("旧成分应为 300 只，且均可在市场基础表中找到")
+        raise ValueError("old members should number 300 and all be findable in the market base table")
     market["is_old_member"] = market.index.isin(old.index)
 
     for name in ("instrument_reference", "st_status", "financial_profit", "suspension"):
@@ -144,22 +153,23 @@ def build_from_tables(period_dir, output):
         market = market.join(reference, how="left")
 
     market.to_csv(output, encoding="utf-8-sig", mode="x")
-    print(f"已输出 {len(market)} 条记录，其中 300 条标记为旧成分")
+    print(f"wrote {len(market)} records, 300 of which are marked as old members")
 
 
 def build_from_merged(period_dir, output):
-    """历史六期：读取已合并的 inputs_merged.csv，补算停牌四字段后写出。"""
+    """Historical six periods: read the merged inputs_merged.csv, recompute the
+    four suspension fields, then write out."""
     period = period_dir.name
     df = pd.read_csv(period_dir / "inputs_merged.csv", dtype={"code": "string"})
     df["code"] = df["code"].str.strip().str.upper()
     if not df["code"].str.fullmatch(r"[0-9]{6}\.[A-Z]{2}", na=False).all():
-        raise ValueError(f"{period_dir.name}/inputs_merged.csv 含无效证券代码")
+        raise ValueError(f"{period_dir.name}/inputs_merged.csv contains invalid security codes")
     if df["code"].duplicated().any():
-        raise ValueError(f"{period_dir.name}/inputs_merged.csv 含重复证券代码")
+        raise ValueError(f"{period_dir.name}/inputs_merged.csv contains duplicate security codes")
 
     n_old = df["is_old_member"].astype(str).str.upper().eq("TRUE").sum()
     if n_old != 300:
-        raise ValueError(f"{period} 旧成分应为 300 只，实际 {n_old}")
+        raise ValueError(f"{period} old members should number 300, got {n_old}")
 
     window_start, window_end = load_period_window(period)
     susp = compute_suspension(df["code"].tolist(), window_start, window_end)
@@ -167,8 +177,8 @@ def build_from_merged(period_dir, output):
 
     df.to_csv(output, encoding="utf-8-sig", mode="x", index=False)
     print(
-        f"已输出 {len(df)} 条记录（{period}，窗口 {window_start} ~ {window_end}），"
-        f"其中 300 条标记为旧成分"
+        f"wrote {len(df)} records ({period}, window {window_start} ~ {window_end}), "
+        f"300 of which are marked as old members"
     )
 
 

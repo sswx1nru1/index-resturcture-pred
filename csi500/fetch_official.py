@@ -7,8 +7,9 @@ is nonetheless fully public behind two JSON endpoints, reachable with a normal
 
   1.  Announcement list  POST /csindex-home/announcement/queryAnnouncementByVo
   2.  Announcement detail GET  /csindex-home/announcement/queryAnnouncementById?id=<id>
-      -> data.enclosureList[] (the "附件：部分指数样本调整名单.pdf" for each of
-         the 8 semi-annual rebalances, 2023-06 .. 2026-12).
+      -> data.enclosureList[] (the "附件：部分指数样本调整名单.pdf" — Appendix:
+         Sample Adjustment List — for each of the 8 semi-annual rebalances,
+         2023-06 .. 2026-12).
   3.  Index related materials GET
         /csindex-home/indexInfo/index-details-data?indexCode=000905&fileLang=2
       -> data["样本列表"][0].filePath  (the current full 500-name constituent
@@ -17,11 +18,11 @@ is nonetheless fully public behind two JSON endpoints, reachable with a normal
 This script:
 
   * downloads the 8 rebalance PDFs and the current constituent list,
-  * parses each PDF's "中证 500 指数样本调整名单" (调出 50 / 调入 50) and
-    "中证 500 指数备选名单" (备选 25, ranked),
+  * parses each PDF's "中证 500 指数样本调整名单" (remove 50 / add 50) and
+    "中证 500 指数备选名单" (reserve 25, ranked),
   * reconstructs the *prior* (pre-rebalance) membership of every period by
     chaining backwards from the current list:
-        before(P) = after(P) + 调出(P) - 调入(P)
+        before(P) = after(P) + removed(P) - added(P)
         after(prev) = before(P)
   * writes:
         official/csi500/<period>_adjustment.csv   (direction,rank,code,symbol)
@@ -52,7 +53,8 @@ if str(ROOT) not in sys.path:
 RAW = ROOT / "official" / "csi500" / "_raw"
 
 # Semi-annual rebalances, oldest -> newest.  Each `pdf` is the "附件：部分指数
-# 样本调整名单" enclosure of that period's adjustment announcement.
+# 样本调整名单" (Appendix: Sample Adjustment List) enclosure of that period's
+# adjustment announcement.
 PERIODS = (
     "2023-06", "2023-12", "2024-06", "2024-12",
     "2025-06", "2025-12", "2026-06", "2026-12",

@@ -2,15 +2,20 @@
 
 Index-specific constants and the CSI 500 pipeline. The shared universe gates
 live in `shared.gates`; this module adds the CSI-500-only steps from
-《中证200、中证500、中证700和中证800指数编制方案》(V1.2, 2022-05):
+《中证200、中证500、中证700和中证800指数编制方案》(Methodology for the CSI 200/500/700/800
+Indices, V1.2, 2022-05):
 
-  - §(2.1) 剔除沪深300指数样本 + 过去一年日均总市值排名前300的证券.
-  - §(2.2) 流动性: 剔除日均成交金额排名后20%的证券 (keep top 80%);
-            老样本成交金额排名前90%可参与市值排名 (keep top 90%).
-  - §(2.3) 剩余证券按过去一年日均总市值排序, 选取前500名.
-  - 缓冲区: 新样本市值排名前400优先进入, 老样本排名前600优先保留.
-  - 每次调整的样本比例一般不超过10% (<= 50 of 500).
-  - 备选名单 = 5% of 500 = 25.
+  - §(2.1) drop CSI 300 members + securities ranked top 300 by past-year
+            daily-average total market cap.
+  - §(2.2) liquidity: drop securities in the bottom 20% by daily-average
+            turnover (keep top 80%); old members in the top 90% by turnover may
+            take part in the cap ranking (keep top 90%).
+  - §(2.3) rank the remaining securities by past-year daily-average total
+            market cap and take the top 500.
+  - Buffer: new members ranked top 400 by cap enter first; old members ranked
+            top 600 are retained first.
+  - Each adjustment replaces no more than ~10% of members (<= 50 of 500).
+  - Reserve list = 5% of 500 = 25.
 
 Key difference from CSI 300: the `is_old_member` column in inputs.csv marks
 *CSI 300* old members, so `run()` overrides it. The caller must supply:
@@ -37,8 +42,9 @@ MAX_SWAPS = 50
 RESERVE_N = 25
 TOP_EXCLUDE = 300  # drop top-300 by avg market cap (CSI 500 rule §2.1)
 
-# §附录一 §1 qualitative screen: names with 违法违规/立案调查/行政处罚 are
-# ineligible as NEW candidates while the violation stands.
+# Appendix 1 (附录一) §1 qualitative screen: names with violations / regulatory
+# filings / administrative penalties (违法违规/立案调查/行政处罚) are ineligible as
+# NEW candidates while the violation stands.
 #
 # These are CSI-500-specific: recurring FALSE-POSITIVE additions — profitable,
 # high-cap, liquid names our quantitative gates admit (deep inside the top-500
@@ -53,15 +59,20 @@ TOP_EXCLUDE = 300  # drop top-300 by avg market cap (CSI 500 rule §2.1)
 #
 #   code -> (first_period, last_period) inclusive
 BLACKLIST = {
-    # 东兴证券 — 泽达易盛(科创板首例欺诈发行)保荐机构, 证监会 立案调查 2023-03-31,
-    # 2024-10 行政执法当事人承诺/整改. FP: 2023-06 .. 2026-06 (x7).
+    # 东兴证券 (Dongxing Securities) — sponsor of 泽达易盛 (STAR Market's first
+    # fraudulent-IPO case), CSRC filing 2023-03-31, 2024-10 administrative
+    # commitment / remediation. FP: 2023-06 .. 2026-06 (x7).
     "601198": ("2023-06", "2026-12"),
-    # 人福医药 — 控股股东当代集团 违规资金占用/违规担保; 2025年报内控审计"否定意见"
-    # → ST人福 (公开谴责). 资金占用曝光于 2021–2022. FP: 2023-06 .. 2025-12 (x6).
+    # 人福医药 (Humanwell Healthcare) — controlling shareholder 当代集团's irregular
+    # fund occupation / irregular guarantees; 2025 annual-report internal-control
+    # "adverse opinion" → ST人福 (public reprimand). Fund occupation exposed
+    # 2021–2022. FP: 2023-06 .. 2025-12 (x6).
     "600079": ("2023-06", "2026-12"),
-    # 三七互娱 — 公司及实控人 信息披露违法违规 立案调查 2023-06-28.
-    # 事件公开于 2023-06 样本调整决策之后, 故从首个可观测期 2023-12 起排除
-    # (FP 实际自 2025-06 起 x4, 但 2023-12..2024-12 本就未被调入, 提前排除无害).
+    # 三七互娱 (37 Interactive Entertainment) — company + actual controller disclosure
+    # violations, filing 2023-06-28. Disclosed AFTER the 2023-06 rebalance decision,
+    # so exclusion starts from the first observable period 2023-12 (the FP actually
+    # begins 2025-06 x4, but 2023-12..2024-12 were never added anyway, so excluding
+    # early is harmless).
     "002555": ("2023-12", "2026-12"),
 }
 

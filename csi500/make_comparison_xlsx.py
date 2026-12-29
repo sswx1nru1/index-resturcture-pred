@@ -3,13 +3,13 @@
 Two sheets per period:
   1. "<period>"          — final-500 alignment, with reserve flags on the
                             mismatch rows (policy vs boundary diagnosis).
-  2. "<period>_reserve"  — our 25-name reserve list vs the official 备选 list.
+  2. "<period>_reserve"  — our 25-name reserve list vs the official reserve list.
 
-The official announcement CSV only carries the *changes* (调出/调入/备选), so the
+The official announcement CSV only carries the *changes* (removed/added/reserve), so the
 official final-500 is reconstructed as: old_members - removed + added.
 
 Key diagnostic (see the user's question):
-  * an addition-FP that appears on the official waitlist (备选) is a BOUNDARY
+  * an addition-FP that appears on the official waitlist (reserve) is a BOUNDARY
     error (policy OK, we just ranked it slightly too high);
   * an addition-FP that is absent from the official waitlist is a POLICY
     exclusion (it would not even be allowed onto the waitlist).
@@ -91,14 +91,14 @@ def main_note(code: str, typ: str, off_reserve: dict[str, int]) -> str:
     if typ.startswith("FP-add"):
         r = off_reserve.get(code)
         if r is not None:
-            return f"在官方备选名单内（第 {r} 位）→ 边界误差，非政策性（仅排名略高）"
-        return "不在官方备选名单内 → 疑似政策性排除"
+            return f"On the official reserve list (rank #{r}) → boundary error, not policy (just ranked slightly high)"
+        return "Not on the official reserve list → suspected policy exclusion"
     if typ.startswith("FN-add"):
-        return "官方调入，我方漏选 → 触及50只换手上限（排名略靠后）"
+        return "Official added, we missed → hit the 50-swap cap (ranked slightly behind)"
     if typ.startswith("FP-rem"):
-        return "我方调出，官方保留 → 存量股排名低估/数据缺口"
+        return "We removed, official kept → incumbent rank under-estimated / data gap"
     # FN-rem
-    return "我方保留，官方调出 → 边界误差（触及50只换手上限）"
+    return "We kept, official removed → boundary error (hit the 50-swap cap)"
 
 
 def build_main_sheet(period: str, off: dict, off_reserve: dict[str, int]) -> pd.DataFrame:

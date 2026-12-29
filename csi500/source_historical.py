@@ -3,7 +3,7 @@
 For each period P it computes the two code sets `selection.run()` needs:
 
   - csi300_codes     = the OFFICIAL CSI 300 membership at P, reconstructed as
-        data/<P>/old_members.csv  −  调出  +  调入
+        data/<P>/old_members.csv  −  removed  +  added
         (from official/<P>_adjustment.csv). §2.1 excludes these from the
         CSI 500 sample space.
   - csi500_old_codes = the CSI 500 membership at the PREVIOUS rebalance
@@ -13,8 +13,8 @@ For each period P it computes the two code sets `selection.run()` needs:
 Every period therefore uses the official prior list; `load_prior_csi500` falls
 back to the chained value only if a seed file is missing.
 
-Date parameters follow the same 数据考察截止日 derivation as CSI 300
-(见 csi300/source_historical.py).
+Date parameters follow the same data-review cutoff (数据考察截止日) derivation as
+CSI 300 (see csi300/source_historical.py).
 """
 import sys
 from pathlib import Path

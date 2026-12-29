@@ -1,12 +1,13 @@
-"""Shared index-universe gates (沪深300-style sample space).
+"""Shared index-universe gates (CSI 300-style sample space).
 
 These functions are identical for CSI 300 and CSI 500 because both indices
-draw from the same A-share sample space (《股票指数样本调整规则》):
+draw from the same A-share sample space (《股票指数样本调整规则》 — Sample
+Adjustment Rules):
 
   - listing-age cutoffs (§2.3.1), ST / delisting exclusions,
   - financial-report availability and loss screens,
   - long-suspension flags (§6.7),
-  - qualitative (违法违规) blacklist screen (§附录一),
+  - qualitative (violations 违法违规) blacklist screen (Appendix 1 附录一),
   - turnover-liquidity filter and market-cap ranking,
   - the seat-filling algorithm and reserve-list construction.
 
@@ -18,7 +19,7 @@ import pandas as pd
 
 CHINEXT_STAR_PREFS = ("688", "689", "300", "301", "302")
 OTHER_PREFS = ("600", "601", "603", "605", "000", "001", "002", "003")
-STAR_PREFS = ("688", "689")  # 科创板 (financial-loss exemption in §6.8)
+STAR_PREFS = ("688", "689")  # STAR Market 科创板 (financial-loss exemption in §6.8)
 
 RESERVE_COLUMNS = [
     "code", "symbol", "rank", "avg_market_cap", "avg_turnover",

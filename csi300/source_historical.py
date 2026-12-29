@@ -1,7 +1,7 @@
 """Historical six periods (2023—2025): set per-period date parameters and run selection.run().
 
 Date parameters are derived from the data-review cutoff (数据考察截止日) in
-《沪深300指数编制方案》§6.2:
+《沪深300指数编制方案》(CSI 300 Index Methodology) §6.2:
 
   - June review   → data cutoff 04-30 (window 05-01 ~ 04-30)
   - December review → data cutoff 10-31 (window 11-01 ~ 10-31)
