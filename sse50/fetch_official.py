@@ -1,17 +1,17 @@
 """Download + parse OFFICIAL SSE 50 (上证50 / 000016.SH) rebalance data.
 
-上证50 is rebalanced semi-annually (June / December).  The adjustment lists are
+SSE 50 is rebalanced semi-annually (June / December). The adjustment lists are
 published inside the SSE announcement
 《关于上证50、上证180、上证380等指数定期调整结果的公告》 whose enclosure is the
-PDF `附件：部分指数样本调整名单.pdf` (the SAME file also carries 上证180、上证380
-and 科创50 — see `star50/fetch_official.py`).
+PDF `附件：部分指数样本调整名单.pdf` (the SAME file also carries SSE 180,
+SSE 380 and STAR 50 — see `star50/fetch_official.py`).
 
-Each PDF contains, for 上证50:
+Each PDF contains, for SSE 50:
 
-    上证50指数样本调整名单:  调出名单 (code + name) | 调入名单 (code + name)
+    SSE 50 sample-adjustment list:  removal list (code + name) | addition list (code + name)
 
-Note: unlike the CSI series (and 科创50), the 上证50 announcement PDF does **not**
-publish a 备选名单 (reserve list), so only 调出 / 调入 are extracted here.
+Note: unlike the CSI series (and STAR 50), the SSE 50 announcement PDF does
+**not** publish a reserve list, so only removals / additions are extracted here.
 
 The announcement IDs for the 6 periods (2023-06 .. 2025-12) were discovered via:
 
@@ -104,8 +104,8 @@ def _section(flat: str, start_re: str, end_re: str | None) -> str | None:
 def parse_sse50(pdf_path: Path) -> dict:
     """Return {'removed': [(code, symbol), ...], 'added': [(code, symbol), ...]}.
 
-    removed / added are equal length (a pure swap); the PDF lays out 调出名单
-    (left column) and 调入名单 (right column) as interleaved rows:
+    removed / added are equal length (a pure swap); the PDF lays out the removal
+    list (left column) and addition list (right column) as interleaved rows:
         out_code out_name in_code in_name  out_code out_name in_code in_name ...
     """
     reader = PdfReader(str(pdf_path))

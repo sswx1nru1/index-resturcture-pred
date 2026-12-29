@@ -8,8 +8,8 @@ SSE 50's prior membership seed is `data/<period>/000016.SH_old_members.csv`
 rebalance chain).  The predictions are `predictions/<period>/sse50_output.csv` +
 `sse50_reserve.csv`.
 
-NOTE: the official 上证50 adjustment PDF does not publish a 备选名单 (reserve
-list), so this script scores 调出 / 调入 only (no 备选 comparison).
+NOTE: the official SSE 50 adjustment PDF does not publish a reserve list, so
+this script scores removals / additions only (no reserve comparison).
 """
 from __future__ import annotations
 

@@ -1,36 +1,44 @@
-# SSE 50 样本调整 预测 vs 官方 差异报告
+# SSE 50 Rebalance — Predicted vs Official Differences Report
 
-## 0. 结论速览
+## 0. Summary
 
-6 个调仓期（2023-06 … 2025-12），`sse50/selection.py`（综合排名 = 市值排名 + 成交金额
-排名；样本空间 = 上证180）与官方公告逐名比对：
+Across the 6 rebalance periods (2023-06 … 2025-12), `sse50/selection.py`
+(comprehensive rank = market-cap rank + turnover rank; sample space = SSE 180)
+is compared name-by-name against the official announcements:
 
-| 方向 | 平均 F1 | 区间 | 判定 |
-|------|---------|------|------|
-| 调出 | **84.8%** | 80–100% | 稳定，残余是「综合排名」边界抖动 |
-| 调入 | **57.8%** | 0–100% | 结构性偏低，2025-06 归零 |
+| Direction | Avg F1 | Range | Verdict |
+|-----------|--------|-------|---------|
+| Remove (调出) | **84.8%** | 80–100% | stable; residual is "comprehensive-rank" boundary noise |
+| Add (调入) | **57.8%** | 0–100% | structurally low; 2025-06 collapsed to 0 |
 
-两个结构事实（本报告核心结论）：
+Two structural facts (this report's core findings):
 
-1. **调入方向的残差 = 综合排名口径分歧 + 样本空间代理偏差**。工业富联（×5）、江苏银行
-   （×4）被我方反复调入、官方拒绝；中微公司、寒武纪、澜起科技、中航沈飞、国泰海通、
-   中国铝业被官方调入、我方排在前 50 之外（§3）。另有 3 只——海光信息、赛力斯、华电新能
-   ——是**样本空间代理偏差**：它们在同一期先进入上证180、再进入上证50，而我方用
-   「上证180 旧成分」作样本空间，根本看不到它们（§3.2）。
-2. **调出方向稳定在 80–100%**，唯一反复误判是上汽集团（2023-06/12、2024-06 三期我方
-   调出、官方保留），属边界排名抖动（§4）。
+1. **The add-side residual = comprehensive-rank disagreement + sample-space proxy bias.**
+   Foxconn Industrial Internet (工业富联, ×5) and Bank of Jiangsu (江苏银行, ×4) are
+   repeatedly added by us and rejected by the official list; AMEC (中微公司), Cambricon
+   (寒武纪), Montage (澜起科技), AVIC Shenyang (中航沈飞), Guotai Haitong (国泰海通),
+   and Chalco (中国铝业) are officially added but ranked outside our top 50 (§3). Another
+   3 names — Hygon (海光信息), Seres (赛力斯), and Huadian New Energy (华电新能) — are
+   **sample-space proxy bias**: they enter SSE 180 and SSE 50 in the *same* period, and
+   because we proxy the sample space with the *previous* SSE 180 membership we never see
+   them (§3.2).
+2. **The remove side is stable at 80–100%**, with the only recurring miss being SAIC Motor
+   (上汽集团) in three periods (2023-06/12, 2024-06) where we remove it and the official
+   list keeps it — pure boundary-rank noise (§4).
 
-⚠️ 上证50 官方调整公告**不发布备选名单**（与中证系列/科创50 不同），故无法校验我方
-reserve；本项目 `sse50_reserve.csv` 仅供内部参考。
+⚠️ The official SSE 50 adjustment announcement does **not** publish a reserve list (unlike
+the CSI series and STAR 50), so our reserve cannot be validated; `sse50_reserve.csv` is
+for internal reference only.
 
 ---
 
-## 1. 记分卡
+## 1. Scorecard
 
-官方每期换手：2023-06 … 2024-12 为 **5 换 5**，2025-06 / 2025-12 为 **4 换 4**。
+Official turnover per period: **5 out / 5 in** for 2023-06 … 2024-12, and **4 out / 4 in**
+for 2025-06 / 2025-12.
 
-| 期 | 调出 (命中/官方) | 调入 (命中/官方) |
-|----|------------------|------------------|
+| Period | Remove (hits/official) | Add (hits/official) |
+|--------|------------------------|---------------------|
 | 2023-06 | 4/5 → **80%** | 5/5 → **100%** |
 | 2023-12 | 4/5 → **80%** | 4/5 → **80%** |
 | 2024-06 | 4/5 → **80%** | 2/5 → **40%** |
@@ -38,114 +46,131 @@ reserve；本项目 `sse50_reserve.csv` 仅供内部参考。
 | 2025-06 | 4/4 → **100%** | 0/4 → **0%** |
 | 2025-12 | 4/4 → **88.9%**¹ | 3/4 → **66.7%**¹ |
 
-> ¹ 2025-12 我方换手 5 只、官方换手 4 只，双方数量不一致，故 F1 ≠ 命中率。
-> 其余各期双方等量换手，P = R = F1 = 命中率。
+> ¹ In 2025-12 we swapped 5 names while the official list swapped 4, so F1 ≠ hit rate.
+> In every other period both sides swap equal counts, so P = R = F1 = hit rate.
 
 ---
 
-## 2. 流水线
+## 2. Pipeline
 
-`selection.run()` 的固定顺序，常数在 `sse50/selection.py` 头部：
+The fixed order of `selection.run()`, with constants at the top of `sse50/selection.py`:
 
-| 步 | 闸门 | SSE 50 参数 | 说明 |
-|----|------|-------------|------|
-| 0 | 样本空间 | 上证180 成分（`000010.SH_old_members.csv`） | §三.1 |
-| 1 | ST / 退市剔除 | `is_st` / `is_st_rqdata` / `is_exited` | §五.2 |
-| 2 | `blacklist_screen` | 空 | 专家认定「不宜作为样本」 |
-| 3 | `comprehensive_rank` | cap 排名 + turnover 排名相加 | §三.2 综合排名 |
-| 4 | `select_by_rank` | N=50, BUFFER_NEW=40, BUFFER_OLD=60, MAX_SWAPS=5 | §五.1 |
-| — | reserve | 综合排名次高的 5 只 | 内部参考 |
+| Step | Gate | SSE 50 parameter | Note |
+|------|------|------------------|------|
+| 0 | Sample space | SSE 180 constituents (`000010.SH_old_members.csv`) | §3.1 |
+| 1 | ST / delisted screen | `is_st` / `is_st_rqdata` / `is_exited` | §5.2 |
+| 2 | `blacklist_screen` | empty | expert "not suitable as a sample" |
+| 3 | `comprehensive_rank` | cap rank + turnover rank summed | §3.2 comprehensive rank |
+| 4 | `select_by_rank` | N=50, BUFFER_NEW=40, BUFFER_OLD=60, MAX_SWAPS=5 | §5.1 |
+| — | reserve | next 5 by comprehensive rank | internal reference |
 
-### 2.1 综合排名
+### 2.1 Comprehensive rank
 
-上证50/180 的口径是「日均总市值排名 + 日均成交金额排名」（两排名相加，小者优先）。
-`comprehensive_rank` 在样本空间内对 `avg_market_cap` 与 `avg_turnover` 分别 `rank(desc)`，
-相加后再 `rank` 一次。
+The SSE 50/180 measure is "daily average total market-cap rank + daily average turnover
+rank" (the two ranks summed, lower is better). `comprehensive_rank` ranks `avg_market_cap`
+and `avg_turnover` (descending) inside the sample space, sums them, then ranks once more.
 
-### 2.2 样本空间代理（已知偏差）
+### 2.2 Sample-space proxy (known bias)
 
-输入包只带 `000010.SH_old_members.csv`（上证180 的**上一期**成分），不带当期上证180
-成分，也没有上证180 的编制方案。故 v1 用「上证180 旧成分」代理当期样本空间，**上证180
-自身的换手（每期 18 只）没有被建模**。这正是 §3.2 三只漏报的来源。
-
----
-
-## 3. 调入方向
-
-### 3.1 FP-add（我方调入、官方拒绝）：综合排名口径分歧
-
-| 期 | 我方调入、官方拒绝 |
-|----|--------------------|
-| 2023-06 | （无，全中） |
-| 2023-12 | 工业富联 |
-| 2024-06 | 江苏银行、工业富联、华泰证券 |
-| 2024-12 | 江苏银行、工业富联 |
-| 2025-06 | 上汽集团、江苏银行、工业富联、中科曙光 |
-| 2025-12 | 江苏银行、工业富联 |
-
-- **工业富联 ×5、江苏银行 ×4**：我方综合排名始终把它们排在 40 名附近（缓冲区内），官方
-  口径却始终排在前 50 之外。二者是典型的「大市值 + 高成交」但官方另有考量的边界股。
-- **中科曙光（2025-06）**：我方提前一期调入、官方拒绝；官方在 2025-12 才调入（且当期我方
-  命中）——纯属边界时序抖动。
-- **华泰证券（2024-06）**：2023-06 曾被我方正确调出，2024-06 又被我方调入、官方拒绝。
-
-### 3.2 FN-add（官方调入、我方漏报）：样本空间代理 + 排名分歧
-
-| 期 | 官方调入、我方漏报 | 是否在我方样本空间内 |
-|----|--------------------|----------------------|
-| 2023-12 | 海光信息 | ❌ 不在（同期新进上证180） |
-| 2024-06 | 中国移动、中国核电、中微公司 | ✅ 在 |
-| 2024-12 | 赛力斯、寒武纪 | 赛力斯❌（同期新进上证180）、寒武纪✅ |
-| 2025-06 | 中航沈飞、国泰海通、中国铝业、澜起科技 | ✅ 全在 |
-| 2025-12 | 华电新能 | ❌ 不在（同期新进上证180） |
-
-- **样本空间代理偏差（3 只）**：海光信息、赛力斯、华电新能都是「先入上证180、随即入上证50」
-  的股票，我方用上证180 旧成分根本看不到它们，属于结构性漏报，需建模上证180 自身的换手才能修。
-- **综合排名分歧（其余 8 只）**：中微公司、寒武纪、澜起科技、中航沈飞、国泰海通、中国铝业、
-  中国移动、中国核电都在我方样本空间内，但被我方综合排名排到前 50 之外。它们多为半导体/
-  科技/军工等「高换手 + 近期走强」的名字，官方成交金额口径对其更敏感。
+The input package only ships `000010.SH_old_members.csv` (SSE 180's **previous** period
+constituents) — not the current-period SSE 180 constituents, and not the SSE 180
+methodology. v1 therefore proxies the current sample space with the previous SSE 180
+membership, meaning **SSE 180's own turnover (18 names per period) is not modelled**.
+This is the source of the three misses in §3.2.
 
 ---
 
-## 4. 调出方向
+## 3. Add direction
 
-### 4.1 FP-rem（我方调出、官方保留）
+### 3.1 FP-add (we add, official rejects): comprehensive-rank disagreement
 
-| 期 | 我方调出、官方保留 |
-|----|--------------------|
-| 2023-06 | 上汽集团 |
-| 2023-12 | 上汽集团 |
-| 2024-06 | 上汽集团 |
-| 2024-12 | 海天味业 |
-| 2025-06 | （无，全中） |
-| 2025-12 | 京沪高铁 |
+| Period | We add, official rejects |
+|--------|--------------------------|
+| 2023-06 | (none — perfect) |
+| 2023-12 | Foxconn Industrial Internet |
+| 2024-06 | Bank of Jiangsu, Foxconn Industrial Internet, Huatai Securities |
+| 2024-12 | Bank of Jiangsu, Foxconn Industrial Internet |
+| 2025-06 | SAIC Motor, Bank of Jiangsu, Foxconn Industrial Internet, Sugon |
+| 2025-12 | Bank of Jiangsu, Foxconn Industrial Internet |
 
-- **上汽集团 ×3**：我方综合排名把它排在 60 名保护线之外，连续三期调出；官方口径保留，直到
-  2024-12 官方才正式调出（当期我方命中）。典型边界股。
+- **Foxconn Industrial Internet ×5, Bank of Jiangsu ×4**: our comprehensive rank keeps
+  them around rank 40 (inside the buffer), while the official measure keeps them outside
+  the top 50. Both are classic "large cap + high turnover" boundary names where the
+  official view differs.
+- **Sugon (中科曙光, 2025-06)**: we add one period early and official rejects; official
+  only adds it in 2025-12 (where we hit) — purely boundary-timing noise.
+- **Huatai Securities (2024-06)**: correctly removed by us in 2023-06, then re-added by us
+  and rejected in 2024-06.
 
-### 4.2 FN-rem（官方调出、我方保留）
+### 3.2 FN-add (official adds, we miss): sample-space proxy + rank disagreement
 
-| 期 | 官方调出、我方保留 |
-|----|--------------------|
-| 2023-06 | 海螺水泥 |
-| 2023-12 | *ST闻泰 |
-| 2024-06 | 华友钴业 |
-| 2024-12 | 兆易创新 |
-| 2025-06 | （无） |
-| 2025-12 | （无） |
+| Period | Official adds, we miss | Inside our sample space? |
+|--------|------------------------|--------------------------|
+| 2023-12 | Hygon | ❌ No (entered SSE 180 the same period) |
+| 2024-06 | China Mobile, China National Nuclear Power, AMEC | ✅ Yes |
+| 2024-12 | Seres, Cambricon | Seres ❌ (entered SSE 180 same period), Cambricon ✅ |
+| 2025-06 | AVIC Shenyang, Guotai Haitong, Chalco, Montage | ✅ All |
+| 2025-12 | Huadian New Energy | ❌ No (entered SSE 180 same period) |
 
-每期 1 只，均为排名在 50–60 保护线附近的边界股：我方口径予以保护，官方口径排到 60 之外
-并调出，与调入方向的边界抖动同源。
+- **Sample-space proxy bias (3 names)**: Hygon, Seres, and Huadian New Energy are all
+  "enter SSE 180 then immediately enter SSE 50" stocks. Because we proxy the sample space
+  with the previous SSE 180 membership, we never see them — a structural miss that requires
+  modelling SSE 180's own turnover to fix.
+- **Comprehensive-rank disagreement (the other 8 names)**: AMEC, Cambricon, Montage, AVIC
+  Shenyang, Guotai Haitong, Chalco, China Mobile, and China National Nuclear Power are all
+  inside our sample space but ranked outside our top 50. Most are semiconductor / tech /
+  defense "high-turnover + recently strong" names, where the official turnover measure is
+  more sensitive.
 
 ---
 
-## 5. 结论与改进方向
+## 4. Remove direction
 
-1. **调入 F1 偏低的主因是综合排名口径，而非规则缺失**。缓冲 40/60 与换手 ≤5 均正确建模，
-   残差集中在「第 40–60 名」这一条窄边界上。
-2. **样本空间代理是结构性问题**：3 只漏报（海光信息、赛力斯、华电新能）需要先建模上证180
-   的当期成分（或直接采用官方上证180 样本空间）才能消除。
-3. **上证50 无备选名单可校验**，reserve 只能内部使用；若需对齐官方，需从指数页
-   「拟生效样本/备选名单」另行抓取（本项目未做）。
-4. 后续优先项：① 引入上证180 当期样本空间；② 校准 `avg_turnover` 的统计口径（官方对
-   半导体/科技股更敏感）；③ 对上汽集团、工业富联、江苏银行等反复出现的边界股做定向复核。
+### 4.1 FP-rem (we remove, official keeps)
+
+| Period | We remove, official keeps |
+|--------|---------------------------|
+| 2023-06 | SAIC Motor |
+| 2023-12 | SAIC Motor |
+| 2024-06 | SAIC Motor |
+| 2024-12 | Haitian Flavouring (海天味业) |
+| 2025-06 | (none — perfect) |
+| 2025-12 | Beijing-Shanghai High-Speed Railway (京沪高铁) |
+
+- **SAIC Motor ×3**: our comprehensive rank puts it beyond the rank-60 protection line for
+  three straight periods; the official measure keeps it until 2024-12, when official finally
+  removes it (and we hit that period). A classic boundary name.
+
+### 4.2 FN-rem (official removes, we keep)
+
+| Period | Official removes, we keep |
+|--------|---------------------------|
+| 2023-06 | Conch Cement (海螺水泥) |
+| 2023-12 | *ST Wingtech (闻泰科技) |
+| 2024-06 | Huayou Cobalt (华友钴业) |
+| 2024-12 | GigaDevice (兆易创新) |
+| 2025-06 | (none) |
+| 2025-12 | (none) |
+
+One name per period, all boundary names ranked near the 50–60 protection line: our measure
+protects them while the official measure ranks them beyond 60 and removes them — the same
+boundary noise as the add side.
+
+---
+
+## 5. Conclusions and next steps
+
+1. **The low add F1 is driven by the comprehensive-rank measure, not missing rules.** The
+   40/60 buffer and ≤5 swap cap are both modelled correctly; the residual concentrates on a
+   narrow boundary between ranks 40–60.
+2. **The sample-space proxy is structural**: the 3 misses (Hygon, Seres, Huadian New Energy)
+   can only be removed by modelling the current-period SSE 180 constituents (or using the
+   official SSE 180 sample space directly).
+3. **SSE 50 has no reserve list to validate against**; our reserve is internal-only. To align
+   with official data one would need to scrape "拟生效样本/备选名单" (pending-effective
+   samples / reserve) from the index page — not done here.
+4. Priority follow-ups: ① bring in the current-period SSE 180 sample space; ② calibrate the
+   `avg_turnover` statistic (official is more sensitive to semiconductor/tech names); ③
+   targeted re-review of recurring boundary names — SAIC Motor, Foxconn Industrial Internet,
+   Bank of Jiangsu.
+

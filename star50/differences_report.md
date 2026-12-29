@@ -1,116 +1,134 @@
-# STAR 50（科创50）样本调整 预测 vs 官方 差异报告
+# STAR 50 (科创50 / STAR Market 50) Rebalance — Predicted vs Official Differences Report
 
-## 0. 结论速览
+## 0. Summary
 
-6 个调仓期（2023-06 … 2025-12，均为科创50 的 6 月/12 月季度调整），`star50/selection.py`
-（科创板样本空间、上市满 12 个月、流动性前 90%、市值排名、缓冲 40/60、换手 ≤5）与官方公告
-逐名比对：
+Across the 6 rebalance periods (2023-06 … 2025-12, the June/December quarterly reviews of
+STAR 50), `star50/selection.py` (STAR Market sample space, >12-month listing, top-90%
+liquidity, market-cap rank, 40/60 buffer, ≤5 swaps) is compared name-by-name against the
+official announcements:
 
-| 方向 | 各期 F1 | 判定 |
-|------|---------|------|
-| 调出 | 0% / 0% / 50% / — / 100% / 100% | 前两期归零，2024-12 起完美 |
-| 调入 | 0% / 0% / 50% / — / 100% / 100% | 同上 |
-| 备选 | 0% / 60% / 40% / 100% / 100% / 100% | 2024-12 起 100% |
+| Direction | Per-period F1 | Verdict |
+|-----------|---------------|---------|
+| Remove (调出) | 0% / 0% / 50% / — / 100% / 100% | zero for first two, perfect from 2024-12 |
+| Add (调入) | 0% / 0% / 50% / — / 100% / 100% | same |
+| Reserve (备选) | 0% / 60% / 40% / 100% / 100% / 100% | 100% from 2024-12 |
 
-核心结论：**早期（2023）误差 100% 来自「上市满 12 个月」闸门误伤「快速进入」的次新大市值股**。
-随着这批股票市龄超过 12 个月，闸门不再触发，2024-12 起三张名单全部收敛到 100%。
-
----
-
-## 1. 记分卡
-
-| 期 | 官方换手 | 调出 F1 | 调入 F1 | 备选 F1 |
-|----|----------|---------|---------|---------|
-| 2023-06 | 2 换 2 | 0/2 → **0%** | 0/2 → **0%** | 0/5 → **0%** |
-| 2023-12 | 1 换 1 | 0/1 → **0%** | 0/1 → **0%** | 3/5 → **60%** |
-| 2024-06 | 3 换 3 | 2/3 → **50%** | 2/3 → **50%** | 2/5 → **40%** |
-| 2024-12 | 0 换 0 | —（双方一致，无调整） | —（双方一致，无调整） | 5/5 → **100%** |
-| 2025-06 | 1 换 1 | 1/1 → **100%** | 1/1 → **100%** | 5/5 → **100%** |
-| 2025-12 | 2 换 2 | 2/2 → **100%** | 2/2 → **100%** | 5/5 → **100%** |
-
-> 科创50 是**季度**调整（3/6/9/12 月），本项目只覆盖 6 月与 12 月两次（3/9 月的季度调整
-> 发布在单独的《关于科创50等指数一季度/三季度定期调整结果的公告》里，不在本项目范围）。
-> 2024-12 官方与预测均为「无调整」，属平凡一致，未计 F1。
+Core conclusion: **the early (2023) error is 100% caused by the "listed > 12 months" gate
+wrongly removing large-cap names that entered via the fast-entry rule.** Once those stocks
+aged past 12 months the gate stopped firing, and from 2024-12 all three lists converge to 100%.
 
 ---
 
-## 2. 流水线
+## 1. Scorecard
 
-`star50/selection.py::run()` 的固定顺序，常数在文件头部：
+| Period | Official turnover | Remove F1 | Add F1 | Reserve F1 |
+|--------|-------------------|-----------|--------|------------|
+| 2023-06 | 2 out / 2 in | 0/2 → **0%** | 0/2 → **0%** | 0/5 → **0%** |
+| 2023-12 | 1 out / 1 in | 0/1 → **0%** | 0/1 → **0%** | 3/5 → **60%** |
+| 2024-06 | 3 out / 3 in | 2/3 → **50%** | 2/3 → **50%** | 2/5 → **40%** |
+| 2024-12 | 0 out / 0 in | — (both sides agree: no change) | — (both sides agree: no change) | 5/5 → **100%** |
+| 2025-06 | 1 out / 1 in | 1/1 → **100%** | 1/1 → **100%** | 5/5 → **100%** |
+| 2025-12 | 2 out / 2 in | 2/2 → **100%** | 2/2 → **100%** | 5/5 → **100%** |
 
-| 步 | 闸门 | STAR 50 参数 | 说明 |
-|----|------|--------------|------|
-| 0 | 样本空间 | 科创板（`is_star=True`） | §三.1 |
-| 1 | ST / 退市剔除 | `is_st` / `is_st_rqdata` / `is_exited` | §五.2 |
-| 2 | 上市年龄 | `listed_date <= listing_cutoff`（满 12 个月） | §三.1.i |
-| 3 | `liquidity_filter` | 新 0.9 / 旧 0.9 | 日均成交额前 90% |
-| 4 | `rank_by_cap` → `select` | N=50, BUFFER_NEW=40, BUFFER_OLD=60, MAX_SWAPS=5 | §五 |
-| 5 | 空位回填 | 若 <50 只则按排名补足 | 修 2023-06 的 49 只 bug |
-| — | `reserve_list` | RESERVE_N=5 | 主名单后第 51–55 名 |
-
-### 2.1 上市年龄闸门是早期误差的唯一来源
-
-科创50 编制方案 §快速进入规则允许「上市未满 12 个月但日均总市值在科创板排名前 3（或更宽）」
-的股票快速纳入。这些股票一旦入指数，下一次调整即按「老样本」对待，**不再受上市年龄约束**。
-
-而 `selection.run()` 把 `listed_date <= listing_cutoff` 作为对**全体样本**（含老样本）的
-硬过滤，导致已快速进入的次新大市值老样本被整体剔除。§3.1 的 6 只误调出全部由此造成。
+> STAR 50 is reviewed **quarterly** (Mar/Jun/Sep/Dec); this project covers only the June
+> and December reviews (the Mar/Sep reviews are published in a separate *"关于科创50等指数
+> 一季度/三季度定期调整结果的公告"* outside this project's scope). 2024-12 was a trivial
+> "no change" agreement on both sides, so no F1 is recorded.
 
 ---
 
-## 3. 早期误差（2023）：上市年龄闸门误伤快速进入股
+## 2. Pipeline
 
-### 3.1 2023-06：我方误调出 6 只快速进入股
+The fixed order of `star50/selection.py::run()`, with constants at the top of the file:
 
-| 我方调出（官方保留） | 上市日期 | 是否 > 12 个月 |
-|----------------------|----------|----------------|
-| 海光信息 | 2022-08-12 | ❌ 未满 |
-| 联影医疗 | 2022-08-22 | ❌ 未满 |
-| 龙芯中科 | 2022-06-24 | ❌ 未满 |
-| 国博电子 | 2022-07-22 | ❌ 未满 |
-| 昱能科技 | 2022-06-08 | ❌ 未满 |
-| 三一重能 | 2022-06-22 | ❌ 未满 |
+| Step | Gate | STAR 50 parameter | Note |
+|------|------|-------------------|------|
+| 0 | Sample space | STAR Market (`is_star=True`) | §3.1 |
+| 1 | ST / delisted screen | `is_st` / `is_st_rqdata` / `is_exited` | §5.2 |
+| 2 | Listing age | `listed_date <= listing_cutoff` (over 12 months) | §3.1.i |
+| 3 | `liquidity_filter` | new 0.9 / old 0.9 | top 90% by daily turnover |
+| 4 | `rank_by_cap` → `select` | N=50, BUFFER_NEW=40, BUFFER_OLD=60, MAX_SWAPS=5 | §5 |
+| 5 | Vacancy refill | refill by rank if fewer than 50 | fixes the 49-name bug in 2023-06 |
+| — | `reserve_list` | RESERVE_N=5 | ranks 51–55 after the main list |
 
-官方实际调出的是**诺唯赞、天奈科技**两只 2019/2021 年上市、市值 ~2.5e10 的老股；我方却把
-这 6 只市值 4–14.5e10 的快速进入股剔了。方向完全相反，F1 = 0%。
+### 2.1 The listing-age gate is the sole source of early error
 
-对应地，我方调入的 6 只里有 5 只（拓荆科技、奥特维、神州细胞-U、孚能科技、厦钨新能）是官方
-**备选名单**里的名字 —— 我方把候补席往主名单里「拔」，而官方只调入了华大智造、中无人机
-两只。
+The STAR 50 methodology's fast-entry rule allows stocks "listed under 12 months but ranking
+top-3 (or wider) in daily average total market cap on the STAR Market" to enter early. Once
+they enter, the next review treats them as **old samples** — i.e. no longer subject to the
+listing-age constraint.
 
-### 3.2 2023-12：两类特例叠加
-
-- 官方调入 **百利天恒-U（688506，2023-01-06 上市）**：上市未满 12 个月，被上市年龄闸门
-  挡在门外 → 我方漏报。
-- 官方调出 **九号公司-WD（689009，CDR/特殊表决权）**：我方按市值排名保留，官方调出。
-  特殊证券（CDR、`-U` 未盈利、`-W`/`-WD` 表决权差异）的排名口径未建模。
-
-### 3.3 2024-06：快速进入股退场、边界分歧收窄
-
-- 我方误调出 3 只仍为 2023 年快速进入的次新（晶合集成、阿特斯、航材股份，均上市未满
-  12 个月），官方保留；漏报禾迈股份（边界排名）。
-- 我方调入的 3 只错误（唯捷创芯、惠泰医疗、信科移动）正是官方**备选 #1/#2/#3** —— 我方把
-  候补拔进主名单，官方把芯联集成（2023-05 上市，未满 12 个月）调入而该股被我方年龄闸门挡住。
+However, `selection.run()` applies `listed_date <= listing_cutoff` as a hard filter on **all
+samples (including old members)**, so fast-entered large caps get removed wholesale. All 6
+wrong removals in §3.1 stem from this.
 
 ---
 
-## 4. 收敛（2024-12 起）：100%
+## 3. Early error (2023): the listing-age gate hits fast-entered names
 
-- **2024-12**：双方一致「无调整」（换手 0/0），备选 5/5 全中。
-- **2025-06 / 2025-12**：调出、调入、备选三张名单全部 100% 命中。
+### 3.1 2023-06: we wrongly remove 6 fast-entered names
 
-原因：2022–2023 年上市的快速进入批次已全部满 12 个月，上市年龄闸门不再误触发；此后再无
-大体量快速进入的科创板新股进入样本，模型与官方排名完全一致。
+| We remove (official keeps) | Listed | Over 12 months? |
+|----------------------------|--------|-----------------|
+| Hygon (海光信息) | 2022-08-12 | ❌ No |
+| United Imaging (联影医疗) | 2022-08-22 | ❌ No |
+| Loongson (龙芯中科) | 2022-06-24 | ❌ No |
+| Guobo Electronics (国博电子) | 2022-07-22 | ❌ No |
+| Yuneng Tech (昱能科技) | 2022-06-08 | ❌ No |
+| Sany Heavy Energy (三一重能) | 2022-06-22 | ❌ No |
+
+The official list actually removed **Novozymes (诺唯赞) and CNGR-CNano (天奈科技)** — two old
+names listed in 2019/2021 with market caps ~2.5e10 — while we removed these 6 fast-entered
+names with caps of 4–14.5e10. The direction is exactly reversed, hence F1 = 0%.
+
+Correspondingly, 5 of our 6 adds (Piotech, Autowell, SinoCellTech-U, Farasis, XTC New Energy)
+are names on the official **reserve list** — we promoted the reserve bench into the main list,
+while official only added BGI-MGI (华大智造) and CAAA (中无人机).
+
+### 3.2 2023-12: two special cases stacked
+
+- Official added **Baili Tianheng-U (百利天恒-U, 688506, listed 2023-01-06)**: under 12 months
+  at cutoff, blocked by the listing-age gate → we missed it.
+- Official removed **Ninebot-WD (九号公司-WD, 689009, CDR / special voting rights)**: we kept it
+  by market-cap rank, official removed it. Special securities (CDR, `-U` loss-maker,
+  `-W`/`-WD` voting-right differences) are not modelled in our ranking.
+
+### 3.3 2024-06: fast-entered names exit, boundary disagreement narrows
+
+- The 3 names we wrongly removed are still 2023 fast-entered (Nexchip, Canadian Solar, Aviation
+  Materials — all listed under 12 months), which official kept; we missed Hoymiles (禾迈股份,
+  boundary rank).
+- Our 3 wrong adds (Vanchip, APT Medical, CICT Mobile) are exactly official **reserve #1/#2/#3**
+  — we promoted the bench into the main list, while official added Xinlian Integration
+  (芯联集成, listed 2023-05, under 12 months), which our age gate blocked.
 
 ---
 
-## 5. 结论与改进方向
+## 4. Convergence (from 2024-12): 100%
 
-1. **上市年龄闸门应对「老样本」豁免**。正确实现：`listed_date <= cutoff` 只约束**新候选**，
-   对 `is_old_member=True` 的存量股不设年龄门槛（官方快速进入股已豁免）。
-2. **备选名单可对齐**：我方 reserve 排名与官方备选在 2023-12 起即接近（60% → 100%），
-   说明主名单外的排序口径基本一致，误差仍集中在年龄闸门。
-3. **特殊证券（CDR / -U / -WD）需单独处理**：九号公司（CDR）、百利天恒-U（未盈利）等
-   在排名与上市年龄上的口径与普通股不同，建议纳入样本时单独白名单。
-4. 若要覆盖 3 月/9 月季度调整，需另抓取《关于科创50等指数一季度/三季度定期调整结果的公告》
-   的附件（本项目已定位到对应 announcement id，但数据期未含 3/9 月，暂未解析）。
+- **2024-12**: both sides agree "no change" (0/0 turnover), reserve 5/5 perfect.
+- **2025-06 / 2025-12**: remove, add, and reserve lists all 100%.
+
+Reason: the 2022–2023 fast-entry cohort has all passed 12 months, so the listing-age gate no
+longer misfires; and no further large-cap fast-entry STAR Market IPO has since entered the
+sample, so the model and the official rank now agree exactly.
+
+---
+
+## 5. Conclusions and next steps
+
+1. **The listing-age gate should exempt old members.** Correct implementation:
+   `listed_date <= cutoff` should constrain only **new candidates**; stocks with
+   `is_old_member=True` should not face an age threshold (official fast-entered names are
+   already exempt).
+2. **The reserve list can be aligned**: our reserve rank has been close to the official reserve
+   since 2023-12 (60% → 100%), showing the ranking outside the main list is basically consistent
+   — the error remains concentrated in the age gate.
+3. **Special securities (CDR / -U / -WD) need separate handling**: Ninebot (CDR), Baili
+   Tianheng-U (loss-maker) differ from ordinary stocks in ranking and listing-age treatment;
+   consider a dedicated allow-list when admitting them.
+4. To cover the Mar/Sep quarterly reviews, the attachments of the *"关于科创50等指数一季度/三季度
+   定期调整结果的公告"* must be fetched separately (this project has already located the
+   corresponding announcement IDs, but the data periods do not include Mar/Sep, so they are not
+   parsed yet).
+

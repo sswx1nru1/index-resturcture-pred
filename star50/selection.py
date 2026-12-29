@@ -1,24 +1,32 @@
 """STAR 50 (科创50 / 000688.SH) periodic rebalancing — selection logic.
 
-Rules follow 《上证科创板50成份指数编制方案》(V1.1, 2020-12):
+Rules follow 《上证科创板50成份指数编制方案》 (STAR 50 Index Methodology, V1.1,
+2020-12):
 
-  - §三.1 样本空间 = 科创板上市证券 (含存托凭证), 上市时间超过 12 个月
-    (待科创板上市满 12 个月的证券数量达 100–150 只后适用该口径; 至 2023 起
-    全样本满足). 被实施退市风险警示 / 存在重大违法违规、重大经营问题、市场表现
-    严重异常等不宜作为样本情形的除外.
-  - §三.2(1) 流动性: 按过去一年日均成交金额排名, 剔除后 10% (keep top 90%).
-  - §三.2(2) 剩余证券按过去一年日均总市值排名, 取前 50.
-  - §五.1 缓冲区: 市值排名前 40 的候选新样本优先进入, 前 60 的老样本优先保留;
-    每次调整数量原则上不超过 10% (≤ 5 of 50). 定期审核设备选名单.
+  - §3.1 sample space = securities listed on the STAR Market (incl. depositary
+    receipts) that have been listed for more than 12 months (this rule takes
+    effect once the number of STAR-listed securities with >12 months listing
+    reaches 100–150; the full sample satisfies it from 2023 onward). Excludes
+    names under delisting risk warning / with major legal violations, major
+    operating problems, or severely abnormal market behaviour.
+  - §3.2(1) liquidity: rank by the previous year's daily-average turnover and
+    drop the bottom 10% (keep the top 90%).
+  - §3.2(2) rank the remaining securities by the previous year's daily-average
+    total market cap and take the top 50.
+  - §5.1 buffer: candidate new samples ranked in the top 40 enter first, and
+    existing samples ranked in the top 60 are kept first; the number of changes
+    per review is in principle ≤ 10% (≤ 5 of 50). A reserve list is maintained
+    at each periodic review.
 
 Differences from CSI 300/500 (the shared `gates` helpers are reused, but the
 pipeline is deliberately trimmed):
 
-  - NO financial-loss screen — 科创板 loss-makers (-U names) stay eligible.
-  - NO 综合排名 — STAR 50 is pure market-cap selection after a single turnover cut.
+  - NO financial-loss screen — STAR Market loss-makers (-U names) stay eligible.
+  - NO comprehensive rank — STAR 50 is pure market-cap selection after a single
+    turnover cut.
   - NO long-suspension gate (not in the published methodology).
 
-Known simplification (v1): the §三.1 top-5 (listed > 3 months) / top-3 (listed
+Known simplification (v1): the §3.1 top-5 (listed > 3 months) / top-3 (listed
 > 1 month) exceptions require the listing-to-date daily market cap, which the
 input table does not carry, so v1 applies the uniform > 12-month listing rule.
 """
@@ -37,11 +45,11 @@ N = 50
 BUFFER_NEW = 40
 BUFFER_OLD = 60
 MAX_SWAPS = 5
-RESERVE_N = 5  # 10% of 50; 细则未给出具体数目, 待确认
+RESERVE_N = 5  # 10% of 50; the detailed rules do not state a size — TBD
 LIQUIDITY_KEEP = 0.9  # §三.2(1): drop the bottom 10% by turnover
 
-# §三.1 qualitative screen (重大违法违规 / 退市风险警示). Populated after
-# news verification; empty for the first run.
+# §3.1 qualitative screen (major legal violations / delisting risk warning).
+# Populated after news verification; empty for the first run.
 #   code -> (first_period, last_period) inclusive
 BLACKLIST = {}
 
@@ -56,17 +64,17 @@ def run(input_path, output_path, reserve_path, listing_cutoff,
 
     Returns (constituents, reserve, n_added, n_removed).
 
-    listing_cutoff : listing date must be <= this date (§三.1.i, "> 12 months"
+    listing_cutoff : listing date must be <= this date (§3.1.i, "> 12 months"
                      at the data-review cutoff). The runner passes
                      data-review-cutoff minus 12 months.
     """
     df = gates.load(input_path)
     original_old = set(df.loc[df["is_old_member"], "code"])
 
-    # §三.1 sample space: 科创板 only.
+    # §3.1 sample space: STAR Market only.
     df = df[_true(df["is_star"])].reset_index(drop=True)
 
-    # §三.1 exclusions: 退市风险警示 (ST) / delisted.
+    # §3.1 exclusions: delisting risk warning (ST) / delisted.
     df = df[~_true(df["is_st"]) & ~_true(df["is_st_rqdata"]) & ~_true(df["is_exited"])]
 
     # Listing age: > 12 months at the data-review cutoff.

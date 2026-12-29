@@ -2,9 +2,9 @@
 
 Inputs:  data/<period>/000688.SH_inputs.csv  (whole-market table, is_old_member
          already marks STAR 50's prior members; the sample space is cut down to
-         科创板 in selection.run()).
+         the STAR Market in selection.run()).
 
-The listing-age gate (§三.1.i) is "> 12 months" at the data-review cutoff, so
+The listing-age gate (§3.1.i) is "> 12 months" at the data-review cutoff, so
 listing_cutoff = data-review cutoff minus 12 months (same derivation as the
 CSI 300/500 `chinext_star_cutoff`).
 """

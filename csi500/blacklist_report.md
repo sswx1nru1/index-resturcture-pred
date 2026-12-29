@@ -1,47 +1,52 @@
-# CSI 500 定性黑名单 (违法违规排除) 与 备选准确率诊断
+# CSI 500 Qualitative Blacklist (violation exclusions) and Reserve-Accuracy Diagnosis
 
-## 1. 结论速览
+## 1. Summary
 
-- 新增 3 条新闻核实过的黑名单 (见 `selection.py::BLACKLIST`)，**不含前视**：每条窗口在
-  该名字第一个"假阳性调入"期之前就已公开的事件，且不做逐名"已整改/摘帽"的关闭日期。
-- 黑名单上线后，**调入 F1 与 备选 F1 全部 8 期均上升**（见 §3）。
-- 备选准确率即便修复后仍偏低，其**残余部分是不可消除的排序噪声**，不是另一批违规名单
-  （见 §4）。
+- Added 3 news-verified blacklist entries (see `selection.py::BLACKLIST`), **look-ahead-free**:
+  each window's event was public before that name's first "false-positive add" period, and no
+  per-name "remedied / delisted" closing date is applied.
+- After the blacklist went live, **add F1 and reserve F1 improved in all 8 periods** (see §3).
+- Reserve accuracy stays low even after the fix; the **residual is irreducible ranking noise**,
+  not another batch of violators (see §4).
 
-## 2. 黑名单依据
+## 2. Blacklist rationale
 
-**入表的两步硬门槛**（缺一不可）：
+**Two hard thresholds to table a name** (both required):
 
-1. **数据层「硬拒绝」测试**：该名在**所有期**都从未进入官方 `调入` 且从未进入官方 `备选`。
-   —— 若某名在官方 `备选` 里出现过，说明官方认为它**合格**、只是排在 501–525，属于**排序误差**，
-   **不是黑名单**，绝不能入表（否则会误伤一个官方本来肯收的名字）。
-2. **新闻层核实**：存在公开的 违法违规/立案调查/行政处罚 事件，且公开时间早于该名的首个
-   假阳性期，能解释官方为何拒绝。
+1. **Data-level "hard rejection" test**: the name **never** entered the official `add` list and
+   **never** entered the official `reserve` list in any period. If a name ever appeared in the
+   official `reserve`, official considers it **eligible**, merely ranked 501–525 — that is a
+   **sorting error, not a blacklist**, and must never be tabled (otherwise we would wrongly hit a
+   name official would actually accept).
+2. **News-level verification**: a public violation / filing / administrative-penalty event exists,
+   disclosed before the name's first false-positive period, explaining why official rejected it.
 
-三条已入表名字均通过测试 1（`ever_official_add_or_reserve = NEVER`）与测试 2：
+All three tabled names pass test 1 (`ever_official_add_or_reserve = NEVER`) and test 2:
 
-| code | 名称 | 事件 (公开时间) | 假阳性窗口 | 黑名单窗口 |
-|------|------|----------------|-----------|-----------|
-| 601198 | 东兴证券 | 泽达易盛(科创板首例欺诈发行)保荐机构，证监会 2023-03-31 立案调查；2024-10 行政执法当事人承诺/整改 | 2023-06…2026-06 (x7) | 2023-06…2026-12 |
-| 600079 | 人福医药 | 控股股东当代集团违规资金占用/违规担保(2021–2022 曝光)；2025 年报内控审计"否定意见"→ST人福、公开谴责 | 2023-06…2025-12 (x6) | 2023-06…2026-12 |
-| 002555 | 三七互娱 | 公司及实控人信息披露违法违规，2023-06-28 立案调查 | 2025-06…2026-12 (x4) | 2023-12…2026-12 |
+| code | Name | Event (disclosed) | FP window | Blacklist window |
+|------|------|-------------------|-----------|------------------|
+| 601198 | 东兴证券 | Sponsor of 泽达易盛 (STAR Market's first fraudulent-IPO case), CSRC filing 2023-03-31; 2024-10 administrative commitment / remediation | 2023-06…2026-06 (x7) | 2023-06…2026-12 |
+| 600079 | 人福医药 | Controlling shareholder 当代集团's irregular fund occupation / irregular guarantees (exposed 2021–2022); 2025 annual-report internal-control "adverse opinion" → ST人福, public reprimand | 2023-06…2025-12 (x6) | 2023-06…2026-12 |
+| 002555 | 三七互娱 | Company + actual controller disclosure violations, filing 2023-06-28 | 2025-06…2026-12 (x4) | 2023-12…2026-12 |
 
-> 筛选只对**新调入候选**生效 (`~is_old_member & codes.isin(active)`)，不影响既有成分股。
-> 与 CSI 300 (`csi300/selection.py`) 的做法一致。
+> The screen applies only to **new add candidates** (`~is_old_member & codes.isin(active)`), not
+> to existing constituents — same as CSI 300 (`csi300/selection.py`).
 
-**通过硬拒绝测试、但尚未新闻核实**（暂不入表）：
-600779 水井坊(x6)、600559 老白干酒(x3)、600702 舍得酒业(x3)、600872 中炬高新(x2)、
-002602 世纪华通(x2，2025-06 已 ST)、000799 酒鬼酒(x2)、600705 中航产融(x2)、603198 迎驾贡酒(x2)、
-600363 联创光电(x2)、300779 惠城环保(x2)、300347 泰格医药(x2)、688585 上纬新材(x2)。
-这批"从未进官方调入/备选"但反复被我们调入 —— 需逐名查证是否有违规/立案事件后再决定是否入表。
+**Passed the hard-rejection test but not yet news-verified** (not tabled yet):
+600779 水井坊(x6), 600559 老白干酒(x3), 600702 舍得酒业(x3), 600872 中炬高新(x2),
+002602 世纪华通(x2, ST since 2025-06), 000799 酒鬼酒(x2), 600705 中航产融(x2), 603198 迎驾贡酒(x2),
+600363 联创光电(x2), 300779 惠城环保(x2), 300347 泰格医药(x2), 688585 上纬新材(x2).
+These "never entered official add/reserve" names are repeatedly added by us — need per-name
+verification for violation/filing events before deciding whether to table them.
 
-**已排除（排序误差，不是黑名单）**：`603613` 国联股份、`688110` 东芯股份 —— 两者都曾在官方
-`备选` 中出现（603613 在 2025-06/12，688110 在 2025-12），说明官方承认其合格，只是排名争议。
+**Excluded (sorting error, not blacklist)**: `603613` 国联股份, `688110` 东芯股份 — both have
+appeared in the official `reserve` (603613 in 2025-06/12, 688110 in 2025-12), so official
+considers them eligible; only their ranking is disputed.
 
-## 3. 黑名单上线前后对比
+## 3. Before/after the blacklist went live
 
-| 期 | 调入 F1 (前→后) | 备选 F1 (前→后) |
-|----|----------------|----------------|
+| Period | Add F1 (before→after) | Reserve F1 (before→after) |
+|--------|-----------------------|---------------------------|
 | 2023-06 | 88% → **92%** | 80% → **88%** |
 | 2023-12 | 80% → **84%** | 64% → **72%** |
 | 2024-06 | 82% → **84%** | 60% → **68%** |
@@ -51,27 +56,32 @@
 | 2026-06 | 82% → **86%** | 64% → **72%** |
 | 2026-12 | 84% → **86%** | 60% → **64%** |
 
-## 4. 为什么备选准确率仍然偏低？
+## 4. Why does reserve accuracy stay low?
 
-备选 = 主名单第 501–525 名（500 成分股之后的 25 个）。它天生是三张名单里最"边界敏感"的一张：
+Reserve = ranks 501–525 of the main list (the 25 after the 500 constituents). It is inherently
+the most "boundary-sensitive" of the three lists:
 
-1. **边界区市值极密**：第 501→525 名的市值跨度只有 **4.0–6.9 亿**（8 期均值约 5.6 亿）。
-   平均每名间隔 ~2 千万。任何市值口径误差（停牌前向填充、日均市值归档方式）都足以让几个名字
-   在 25 人名单里进出。
+1. **Very dense market caps in the boundary zone**: ranks 501→525 span only **4.0–6.9 亿**
+   (8-period mean ~5.6 亿), ~2 千万 per rank. Any cap-measure error (pre-suspension forward-fill,
+   daily-average cap archival) is enough to move several names in or out of the 25-name list.
 
-2. **备选会"吸收"主名单的错误**：我们的调入漏报 (官方调入、我们没进 500) 几乎 100% 落在
-   我们的备选里（3/4、7/8、7/8、4/4、4/4、5/5、7/7、7/7）。换句话说，主名单漏了谁，谁就
-   被挤进备选，成为"备选假阳性"。→ 备选精确率被主名单召回率封顶。
+2. **The reserve "absorbs" main-list errors**: our add misses (official adds, we missed the 500)
+   land in our reserve almost 100% of the time (3/4, 7/8, 7/8, 4/4, 4/4, 5/5, 7/7, 7/7). In other
+   words, whoever the main list misses gets pushed into the reserve, becoming a "reserve false
+   positive". → reserve precision is capped by main-list recall.
 
-3. **评分口径苛刻**：按精确代码匹配计分。把某名排在第 500 名（主名单）还是第 501 名（备选）
-   只差 1 个名次，但在"备选 vs 调入"两张表里算**整名全错**。反向耦合实测为 0（我们从没把官方
-   备选名误升进主 500），说明备选漏报纯属"第 526 名之后的排序误差"。
+3. **Harsh scoring**: scored by exact code match. Ranking a name 500th (main list) vs 501st
+   (reserve) differs by only 1 rank, yet counts as a **full miss** in both the "reserve vs add"
+   tables. The reverse coupling measures 0 in practice (we never wrongly promoted an official
+   reserve name into the main 500), meaning reserve misses are purely "ranking error beyond rank
+   526".
 
-结论：黑名单修掉的是**系统性、可归因**的假阳性（违规/立案的反复调入）。修复后残余的
-64–88% 备选 F1 波动，来自 ~5 亿市值区间内的**排名噪声**，属于方法论口径层面，不是
-"还缺一份名单"。
+Conclusion: the blacklist fixes **systematic, attributable** false positives (repeated adds of
+violators / filed names). The residual 64–88% reserve F1 fluctuation after the fix comes from
+**ranking noise** in the ~5 亿 market-cap zone — a methodology/measure issue, not "a list we're
+still missing".
 
-## 5. 复现
+## 5. Reproduction
 
 ```bash
 .venv/bin/python csi500/source_historical.py

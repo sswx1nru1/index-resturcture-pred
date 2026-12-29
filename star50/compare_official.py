@@ -7,8 +7,8 @@ STAR 50's prior membership seed is `data/<period>/000688.SH_old_members.csv`
 (already shipped with the data package).  The predictions are
 `predictions/<period>/star50_output.csv` + `star50_reserve.csv`.
 
-科创50 publishes a 备选名单 (reserve, 5 ranked) in each June / December
-announcement, so this script scores 调出 / 调入 / 备选.
+STAR 50 publishes a reserve list (备选名单, 5 ranked) in each June / December
+announcement, so this script scores removals / additions / reserve.
 """
 from __future__ import annotations
 

@@ -1,18 +1,19 @@
 """Download + parse OFFICIAL STAR 50 (科创50 / 000688.SH) rebalance data.
 
-科创50 is rebalanced **quarterly** (March / June / September / December).  Our
-dataset covers the June and December rebalances; the June and December 科创50
-adjustment lists are published in the SAME attachment as 上证50/上证180/上证380:
+STAR 50 is rebalanced **quarterly** (March / June / September / December). Our
+dataset covers the June and December rebalances; the June and December STAR 50
+adjustment lists are published in the SAME attachment as SSE 50 / SSE 180 /
+SSE 380:
 
     《关于上证50、上证180、上证380等指数定期调整结果的公告》
         -> 附件：部分指数样本调整名单.pdf
 
-Each PDF contains, for 科创50:
+Each PDF contains, for STAR 50:
 
-    科创50指数样本调整名单:  调出名单 | 调入名单
-    科创50指数备选名单:     排序 证券代码 证券名称   (5 只, ranked)
+    STAR 50 sample-adjustment list:  removal list | addition list
+    STAR 50 reserve list:            rank code name   (5 names, ranked)
 
-(For March / September the 科创50 quarterly changes are in separate
+(For March / September the STAR 50 quarterly changes are in separate
 《关于科创50等指数一季度/三季度定期调整结果的公告》 announcements, which are out
 of scope here because our data periods are June / December only.)
 
@@ -95,7 +96,7 @@ def _section(flat: str, start_re: str, end_re: str | None) -> str | None:
 
 
 def parse_star50(pdf_path: Path) -> dict:
-    """Return {'removed', 'added', 'reserve'} for a 科创50 rebalance PDF.
+    """Return {'removed', 'added', 'reserve'} for a STAR 50 rebalance PDF.
 
     removed / added -> list[(code, symbol)] (equal length, interleaved columns)
     reserve         -> list[(rank, code, symbol)] (5, sorted by rank)

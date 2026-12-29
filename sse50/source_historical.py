@@ -2,12 +2,12 @@
 
 Inputs:  data/<period>/000016.SH_inputs.csv  (whole-market table, is_old_member
          already marks SSE 50's prior members).
-Sample:  data/<period>/000010.SH_old_members.csv — the 上证180 PRIOR membership,
-         used as the §三.1 sample-space proxy.
+Sample:  data/<period>/000010.SH_old_members.csv — the SSE 180 PRIOR membership,
+         used as the §3.1 sample-space proxy.
 
-The package does not ship the current 上证180 constituents at each rebalance nor
-the 上证180 methodology, so SSE 180's own rebalance turnover is not modelled
-here. If an 上证180 selection is added later, feed its per-period output here
+The package does not ship the current SSE 180 constituents at each rebalance nor
+the SSE 180 methodology, so SSE 180's own rebalance turnover is not modelled
+here. If an SSE 180 selection is added later, feed its per-period output here
 instead of the old-members file.
 """
 import sys
