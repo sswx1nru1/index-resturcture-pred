@@ -58,21 +58,22 @@ TOP_EXCLUDE = 300  # drop top-300 by avg market cap (CSI 500 rule §2.1)
 # (~is_old_member): a past violation blocks entry, not continued membership.
 #
 #   code -> (first_period, last_period) inclusive
+# NOTE (2026-12): 601198 东兴证券 and 600079 人福医药 were previously tabled here
+# as "official-rejected" names.  That diagnosis was wrong: they are real, long-term
+# CSI 500 members who left only via TEMPORARY (off-cycle) adjustments — 601198 in
+# 2026-10, 600079 in 2026-01 (ST).  The old prior-membership file
+# (csi500_old_members.csv) dropped them because it is backward-chained from the
+# semi-annual PDFs, which omit temporary adjustments, so the pipeline treated them
+# as NEW add candidates and wrongly "调入"-ed them every period.  With the official
+# prior snapshot (000905.SH_old_members.csv) they are correctly 留任 (retained),
+# so no blacklist is needed for them.
 BLACKLIST = {
-    # 东兴证券 (Dongxing Securities) — sponsor of 泽达易盛 (STAR Market's first
-    # fraudulent-IPO case), CSRC filing 2023-03-31, 2024-10 administrative
-    # commitment / remediation. FP: 2023-06 .. 2026-06 (x7).
-    "601198": ("2023-06", "2026-12"),
-    # 人福医药 (Humanwell Healthcare) — controlling shareholder 当代集团's irregular
-    # fund occupation / irregular guarantees; 2025 annual-report internal-control
-    # "adverse opinion" → ST人福 (public reprimand). Fund occupation exposed
-    # 2021–2022. FP: 2023-06 .. 2025-12 (x6).
-    "600079": ("2023-06", "2026-12"),
     # 三七互娱 (37 Interactive Entertainment) — company + actual controller disclosure
     # violations, filing 2023-06-28. Disclosed AFTER the 2023-06 rebalance decision,
     # so exclusion starts from the first observable period 2023-12 (the FP actually
     # begins 2025-06 x4, but 2023-12..2024-12 were never added anyway, so excluding
-    # early is harmless).
+    # early is harmless).  This name is a genuine false positive: it is NOT in the
+    # official prior membership and never entered official 调入/备选.
     "002555": ("2023-12", "2026-12"),
 }
 

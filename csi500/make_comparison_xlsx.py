@@ -42,6 +42,27 @@ for period in PERIODS:
         NAMES[norm(r["code"])] = r["symbol"]
 
 
+# --- prior membership (official snapshot, forward-chained fallback for 2026) ---
+# 2023-06..2025-12 read the official pre-rebalance snapshot; the 2026 periods have
+# no snapshot, so they are forward-chained from official data: after(P) = before(P)
+# − 调出(P) + 调入(P) using official/csi500/<P>_adjustment.csv — mirroring
+# csi500/source_historical.py.  (The legacy csi500_old_members.csv is backward-chained
+# and omits temporary adjustments, so it must NOT be used.)
+PRIOR: dict[str, set[str]] = {}
+_chained: set[str] = set()
+for period in PERIODS:
+    seed = ROOT / f"data/{period}/000905.SH_old_members.csv"
+    if seed.exists():
+        old = pd.read_csv(seed, dtype={"code": "string"})
+        _chained = {norm(c) for c in old["code"]}
+    PRIOR[period] = set(_chained)
+    # advance the official chain: after(P) = before(P) − 调出 + 调入
+    adj = pd.read_csv(ROOT / f"official/csi500/{period}_adjustment.csv", dtype={"code": "string"})
+    removed = {norm(c) for c in adj.loc[adj["direction"] == "调出", "code"]}
+    added = {norm(c) for c in adj.loc[adj["direction"] == "调入", "code"]}
+    _chained = (_chained - removed) | added
+
+
 def load_official(period: str) -> dict:
     """Return removed set, added set, and {code: reserve_pos(1..25)}."""
     adj = pd.read_csv(ROOT / f"official/csi500/{period}_adjustment.csv", dtype={"code": "string"})
@@ -55,8 +76,7 @@ def load_official(period: str) -> dict:
 
 
 def official_final(period: str, off: dict) -> set[str]:
-    old = pd.read_csv(ROOT / f"data/{period}/csi500_old_members.csv", dtype={"code": "string"})
-    olds = {norm(c) for c in old["code"]}
+    olds = PRIOR[period]
     return (olds - off["removed"]) | off["added"]
 
 
@@ -102,8 +122,7 @@ def main_note(code: str, typ: str, off_reserve: dict[str, int]) -> str:
 
 
 def build_main_sheet(period: str, off: dict, off_reserve: dict[str, int]) -> pd.DataFrame:
-    old = pd.read_csv(ROOT / f"data/{period}/csi500_old_members.csv", dtype={"code": "string"})
-    olds = {norm(c) for c in old["code"]}
+    olds = PRIOR[period]
     pred = our_output(period)
     official = official_final(period, off)
     our_res = our_reserve(period)

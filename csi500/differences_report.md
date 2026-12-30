@@ -57,11 +57,11 @@ The fixed order of `csi500/selection.py::run()`, with constants at the top of th
 
 | Step | Gate | CSI 500 parameter | Note |
 |------|------|-------------------|------|
-| 0 | Override `is_old_member` | prior CSI 500 membership | replace the CSI 300 flag baked into inputs with `csi500_old_members.csv` |
+| 0 | Override `is_old_member` | prior CSI 500 membership | official snapshot `000905.SH_old_members.csv` (chained fallback for 2026) |
 | 1 | `universe_cut` | ChiNext/STAR >1 yr, main board by listing age | drop recent IPOs |
 | 2 | `suspension_flags` | `resume_threshold` | suspension / long-suspension flags |
 | 3 | `financial_loss_screen` | negative net profit | drop loss-makers |
-| 4 | `blacklist_screen` | 3 names (§6) | applies only to **new candidates**, not incumbents |
+| 4 | `blacklist_screen` | 1 name (§6) | applies only to **new candidates**, not incumbents |
 | 5 | `exclude_csi300_and_top300` | TOP_EXCLUDE=300 | §2.1 |
 | 6 | `liquidity_filter` | new 0.8 / old 0.9 | §2.2 |
 | 7 | `rank_by_cap` → `select` | N=500, BUFFER_NEW=400, BUFFER_OLD=600, MAX_SWAPS=50 | §2.3–2.4 |
@@ -242,19 +242,31 @@ market-cap zone, not from "a list we're still missing".
 
 ## 6. Blacklist (qualitative violation exclusions)
 
-Three news-verified, **look-ahead-free** blacklist entries (`csi500/selection.py::BLACKLIST`),
-with a two-step hard threshold:
+> **Correction (2026-12 audit):** two of the original three entries — **601198 东兴证券** and
+> **600079 人福医药** — were a **data bug, not a blacklist**. Both are long-standing CSI 500
+> members missing from the backward-chained prior list (the chain omits temporary/off-cycle
+> adjustments), so they looked like "new adds the official list rejects". With the official prior
+> snapshots they are correctly 留任. Only **002555 三七互娱** remains a genuine hard-reject.
+
+One news-verified, **look-ahead-free** blacklist entry (`csi500/selection.py::BLACKLIST`), with a
+two-step hard threshold:
 
 1. **Hard-rejection test**: the name **never** entered the official `add` list and **never**
-   entered the official `reserve` list in any period.
+   entered the official `reserve` list in any period — **and is genuinely outside the index**
+   (requires a correct prior-member list; a name missing from the prior list wrongly fails this).
 2. **News verification**: a public violation / filing / penalty event exists, disclosed before the
    first false-positive period.
 
 | code | Name | Event (disclosed) | Blacklist window |
 |------|------|-------------------|------------------|
-| 601198 | 东兴证券 | Sponsor of 泽达易盛 (the STAR Market's first fraudulent-IPO case), CSRC filing 2023-03-31 | 2023-06…2026-12 |
-| 600079 | 人福医药 | Controlling shareholder 当代集团's irregular fund occupation; 2025 internal-control "adverse opinion" → ST | 2023-06…2026-12 |
 | 002555 | 三七互娱 | Company + actual controller disclosure violations, filing 2023-06-28 | 2023-12…2026-12 |
+
+**Removed (data bug, fixed)**:
+
+| code | Name | Correct handling after fix |
+|------|------|----------------------------|
+| 601198 | 东兴证券 | 留任 2023-06…2025-12; model removes it in 2026-12 (off-cycle removal ~2026-10) |
+| 600079 | 人福医药 | 留任 2023-06…2025-12; ST gate removes it in 2026-06 |
 
 - **Applies only to new add candidates** (`~is_old_member & codes.isin(active)`), never evicts
   incumbents — same as CSI 300.
@@ -264,8 +276,7 @@ with a two-step hard threshold:
   603613, 东芯股份 688110 — both have appeared in the official `reserve`, so official considers
   them eligible; only their ranking is disputed.
 
-Before/after (see `blacklist_report.md` §3): add F1 rose from 80–88% to **84–92%**, reserve F1 from
-60–80% to **64–88%**, improving in all 8 periods.
+Current F1 (see `blacklist_report.md` §3): remove 86–98%, add 82–92%, reserve 64–88%.
 
 **TODO**: the §3.1 names that "never entered official add/reserve" yet are repeatedly added
 (水井坊×6, 老白干酒×3, 舍得酒业×3, 世纪华通×2, 酒鬼酒×2, 中航产融×2, 迎驾贡酒×2, 联创光电×2,

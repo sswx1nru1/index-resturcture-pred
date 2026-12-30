@@ -45,7 +45,7 @@ of which the June / December reviews are modelled here.
 │
 ├── data/<period>/     raw inputs (instrument_reference, market_base,
 │                      financial_profit, old_members, st_status, …,
-│                      csi500_old_members)
+│                      000905.SH_old_members — official CSI 500 prior snapshot)
 ├── predictions/<period>/      generated: inputs.csv, output.csv, reserve.csv,
 │                              csi500_output.csv, csi500_reserve.csv
 ├── official/<period>_adjustment.csv        parsed official changes (CSI 300)
@@ -113,18 +113,25 @@ Outputs land in `predictions/<period>/`:
 
 `csi500/fetch_official.py` downloads and parses the **real** official CSI 500
 rebalance data from csindex.com.cn (the 8 semi-annual rebalance PDFs plus the
-current 500-name constituent list), reconstructs each period's prior membership
-by chaining backwards, and writes:
+current 500-name constituent list) and writes:
 
 - `official/csi500/<period>_adjustment.csv` — 调出 50 / 调入 50 / 备选 25 per period
-- `data/<period>/csi500_old_members.csv` — the 500 members as of the previous rebalance
+- `data/<period>/csi500_old_members.csv` — a **backward-chained** prior list
+  (before = after + 调出 − 调入). This is only a reconstruction and is **not**
+  used by the prediction pipeline (see below).
 
-`csi500/source_historical.py` reads these seeds via `load_prior_csi500`, so every
-period uses the official prior list instead of the chained bootstrap.
+The prior membership used by the pipeline is the **official pre-rebalance
+snapshot** shipped in the archive data package:
 
-> **Note on temporary adjustments.** The semi-annual PDFs do not list
-> *temporary* (临时) adjustments made between regular rebalances. Two stocks
-> (`300114 中航电测`, `600363 联创光电`) were 调入 at a regular rebalance and then
-> temporarily removed, so a handful of reconstructed prior lists contain 501–502
-> names instead of exactly 500. This ≤0.4% drift is immaterial for the buffer /
-> universe / liquidity relaxation these sets feed into.
+- `data/<period>/000905.SH_old_members.csv` — the official 500-member prior list
+  for 2023-06 .. 2025-12.
+
+`csi500/source_historical.py` reads the official snapshot via `load_prior_csi500`
+and falls back to chaining from the previous period's predicted output only for
+the 2026 periods (no snapshot exists).
+
+> **Why not the backward-chained file?** The semi-annual PDFs omit *temporary*
+> (临时) adjustments made between regular rebalances. Backward chaining therefore
+> drops names that left via an off-cycle removal (e.g. 601198 东兴证券 removed
+> ~2026-10, 600079 人福医药 ST-removed 2026-01), which made them look like
+> "rejected new adds" in every period. The official snapshot is the correct source.

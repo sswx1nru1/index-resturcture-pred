@@ -7,11 +7,16 @@ For each period P it computes the two code sets `selection.run()` needs:
         (from official/<P>_adjustment.csv). §2.1 excludes these from the
         CSI 500 sample space.
   - csi500_old_codes = the CSI 500 membership at the PREVIOUS rebalance
-        (the buffer / "old member" set), read from the official seed at
-        data/<P>/csi500_old_members.csv (produced by csi500/fetch_official.py).
+        (the buffer / "old member" set), read from the official pre-rebalance
+        snapshot data/<P>/000905.SH_old_members.csv (from the archive data
+        package; 500 names, .SH/.SZ suffix).
 
-Every period therefore uses the official prior list; `load_prior_csi500` falls
-back to the chained value only if a seed file is missing.
+Every period with a snapshot therefore uses the official prior list.  The 2026
+periods have no snapshot, so their prior is forward-chained from official data:
+`after(P) = before(P) − 调出(P) + 调入(P)` using
+`official/csi500/<P>_adjustment.csv` (which exists for all 8 periods).  This is
+derived entirely from official data, NOT from our predicted output, so our own
+prediction errors do not leak into the prior.
 
 Date parameters follow the same data-review cutoff (数据考察截止日) derivation as
 CSI 300 (see csi300/source_historical.py).
@@ -58,9 +63,26 @@ def official_csi300_final(period):
     return (olds - removed) | added
 
 
+def official_csi500_adjustment(period):
+    """Official CSI 500 调出 / 调入 code sets at `period`."""
+    adj = pd.read_csv(
+        ROOT / f"official/csi500/{period}_adjustment.csv", dtype={"code": "string"}
+    )
+    removed = {norm(c) for c in adj.loc[adj["direction"] == "调出", "code"]}
+    added = {norm(c) for c in adj.loc[adj["direction"] == "调入", "code"]}
+    return removed, added
+
+
 def load_prior_csi500(period):
-    """Optional official seed for the prior CSI 500 members, else None."""
-    seed = ROOT / f"data/{period}/csi500_old_members.csv"
+    """Official seed for the prior CSI 500 members, else None.
+
+    Reads the pre-rebalance snapshot 000905.SH_old_members.csv (the official
+    prior membership).  We deliberately do NOT use csi500_old_members.csv:
+    that file is backward-chained from the semi-annual PDFs, which omit
+    temporary (临时) adjustments, so it silently drops names that moved via
+    an off-cycle removal (e.g. 601198 东兴证券, 600079 人福医药).
+    """
+    seed = ROOT / f"data/{period}/000905.SH_old_members.csv"
     if not seed.exists():
         return None
     old = pd.read_csv(seed, dtype={"code": "string"})
@@ -85,9 +107,11 @@ def main():
             csi500_old_codes=prior,
             period=period,
         )
-        chained = {norm(c) for c in constituents["code"]}
+        # advance the OFFICIAL chain (not our output): after = before − 调出 + 调入
+        removed, added = official_csi500_adjustment(period)
+        chained = (prior - removed) | added
 
-        source = "seed" if load_prior_csi500(period) is not None else "chained"
+        source = "seed" if load_prior_csi500(period) is not None else "derived"
         print(
             f"{period}: {len(constituents)} members, reserve {len(reserve)} | "
             f"added {n_added}, removed {n_removed} | prior={source}({len(prior)})"

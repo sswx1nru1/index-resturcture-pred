@@ -38,14 +38,14 @@ ROWS: list[tuple[str, str, str, int, str, str, str]] = [
      "First to blow (2021-05), ¥11.272bn exposure, CSRC administrative penalty 2022-12"),
 
     # ----------------------- CSI 500 confirmed -----------------------
-    ("CSI 500", "601198", "东兴证券", 7,
-     "2023-06, 2023-12, 2024-06, 2024-12, 2025-06, 2025-12, 2026-06",
-     "Blacklist (confirmed)",
-     "Sponsor of 泽达易盛 (STAR Market's first fraudulent IPO), CSRC filing 2023-03-31"),
-    ("CSI 500", "600079", "人福医药", 6,
-     "2023-06, 2023-12, 2024-06, 2024-12, 2025-06, 2025-12",
-     "Blacklist (confirmed)",
-     "Controlling shareholder 当代集团's irregular fund occupation / guarantees; 2025 internal-control adverse opinion → ST, public reprimand"),
+    # NOTE: 601198 (东兴证券) and 600079 (人福医药) were previously listed here
+    # as confirmed blacklist, but that was a DATA BUG, not a real violation gate.
+    # The backward-chained prior-member list (csi500_old_members.csv) omitted the
+    # temporary (off-cycle) adjustments, so these long-standing members were absent
+    # from ALL prior lists and looked like "new adds the official list rejects".
+    # With the official prior snapshots (000905.SH_old_members.csv) they are now
+    # correctly 留任 — moved to "Not a blacklist" below. Only 002555 is a genuine
+    # hard-reject (never a member, False×6 in the official list).
     ("CSI 500", "002555", "三七互娱", 4,
      "2025-06, 2025-12, 2026-06, 2026-12",
      "Blacklist (confirmed)",
@@ -157,6 +157,14 @@ ROWS: list[tuple[str, str, str, int, str, str, str]] = [
      "Unknown", ""),
 
     # ----------------------- CSI 500 not a blacklist (timing / sorting) -----------------------
+    ("CSI 500", "601198", "东兴证券", 7,
+     "2023-06, 2023-12, 2024-06, 2024-12, 2025-06, 2025-12, 2026-06",
+     "Not a blacklist",
+     "DATA BUG (fixed): long-standing CSI 500 member, missing from the backward-chained prior list → looked like a recurring FP-add. Now 留任 for 2023-06..2025-12; the real off-cycle removal (~2026-10) is caught by the model in 2026-12."),
+    ("CSI 500", "600079", "人福医药", 6,
+     "2023-06, 2023-12, 2024-06, 2024-12, 2025-06, 2025-12",
+     "Not a blacklist",
+     "DATA BUG (fixed): long-standing CSI 500 member, missing from the backward-chained prior list → looked like a recurring FP-add. Now 留任 for 2023-06..2025-12; the ST removal (2025→ST, temp-removed 2026-01) is correctly caught by the ST gate in 2026-06."),
     ("CSI 500", "600363", "联创光电 (ST联光)", 2,
      "2025-12, 2026-06",
      "Not a blacklist",

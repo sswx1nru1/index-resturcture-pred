@@ -28,9 +28,11 @@ This script:
         official/csi500/<period>_adjustment.csv   (direction,rank,code,symbol)
         data/<period>/csi500_old_members.csv      (code,symbol)
 
-The `data/<period>/csi500_old_members.csv` files are the seeds that
-`csi500/source_historical.py` (load_prior_csi500) reads, replacing the empty
-first-period bootstrap with the real 2022-12-rebalance membership.
+NOTE (2026-12): the `csi500_old_members.csv` files written here are a
+backward-chained reconstruction and omit temporary (off-cycle) adjustments, so the
+prediction pipeline does NOT read them.  `load_prior_csi500` reads the official
+archive snapshot `data/<period>/000905.SH_old_members.csv` instead (2023-06 ..
+2025-12) and chains from the previous period's predicted output only for 2026.
 
 Run:  .venv/bin/python -m csi500.fetch_official
 """

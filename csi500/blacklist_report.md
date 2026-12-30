@@ -2,11 +2,16 @@
 
 ## 1. Summary
 
-- Added 3 news-verified blacklist entries (see `selection.py::BLACKLIST`), **look-ahead-free**:
-  each window's event was public before that name's first "false-positive add" period, and no
-  per-name "remedied / delisted" closing date is applied.
-- After the blacklist went live, **add F1 and reserve F1 improved in all 8 periods** (see §3).
-- Reserve accuracy stays low even after the fix; the **residual is irreducible ranking noise**,
+- **Correction (2026-12 audit):** two of the original three "confirmed" entries —
+  **601198 东兴证券** and **600079 人福医药** — were a **data bug, not a blacklist**. Both are
+  long-standing CSI 500 members that were missing from the backward-chained prior-member list
+  (`csi500_old_members.csv`) because the chained reconstruction omits the **temporary (off-cycle)
+  adjustments**. As a result they were absent from ALL prior lists and looked like "new adds the
+  official list rejects". With the official prior snapshots
+  (`data/<period>/000905.SH_old_members.csv`) they are now correctly **留任**.
+- Only **1 news-verified blacklist entry remains** (see `selection.py::BLACKLIST`):
+  **002555 三七互娱** (never a member, False×6 in the official list), **look-ahead-free**.
+- The reserve accuracy stays low even after the fix; the **residual is irreducible ranking noise**,
   not another batch of violators (see §4).
 
 ## 2. Blacklist rationale
@@ -21,13 +26,24 @@
 2. **News-level verification**: a public violation / filing / administrative-penalty event exists,
    disclosed before the name's first false-positive period, explaining why official rejected it.
 
-All three tabled names pass test 1 (`ever_official_add_or_reserve = NEVER`) and test 2:
+> ⚠️ **Test 1 requires a correct prior-member list.** The hard-rejection test ("never 调入/备选 ⇒
+> official rejects") only holds for names that are **genuinely outside the index**. If a name is
+> already a member and simply **missing from our prior list** (as happened with 601198/600079 via
+> the temporary-adjustment gap), the test misclassifies a 留任 as a "rejected add". The fix is to
+> source prior membership from the official snapshots, not from backward chaining.
+
+The one remaining tabled name passes test 1 (`ever_official_add_or_reserve = NEVER`) and test 2:
 
 | code | Name | Event (disclosed) | FP window | Blacklist window |
 |------|------|-------------------|-----------|------------------|
-| 601198 | 东兴证券 | Sponsor of 泽达易盛 (STAR Market's first fraudulent-IPO case), CSRC filing 2023-03-31; 2024-10 administrative commitment / remediation | 2023-06…2026-06 (x7) | 2023-06…2026-12 |
-| 600079 | 人福医药 | Controlling shareholder 当代集团's irregular fund occupation / irregular guarantees (exposed 2021–2022); 2025 annual-report internal-control "adverse opinion" → ST人福, public reprimand | 2023-06…2025-12 (x6) | 2023-06…2026-12 |
 | 002555 | 三七互娱 | Company + actual controller disclosure violations, filing 2023-06-28 | 2025-06…2026-12 (x4) | 2023-12…2026-12 |
+
+**Removed from the blacklist (data bug, fixed)**:
+
+| code | Name | Why it was wrongly tabled | Correct handling after fix |
+|------|------|---------------------------|----------------------------|
+| 601198 | 东兴证券 | Already a CSI 500 member but missing from the chained prior list (temporary removal ~2026-10 omitted from chaining) | 留任 2023-06…2025-12; model correctly removes it in 2026-12 |
+| 600079 | 人福医药 | Already a CSI 500 member but missing from the chained prior list (ST removal 2026-01 omitted) | 留任 2023-06…2025-12; ST gate correctly removes it in 2026-06 |
 
 > The screen applies only to **new add candidates** (`~is_old_member & codes.isin(active)`), not
 > to existing constituents — same as CSI 300 (`csi300/selection.py`).
@@ -43,18 +59,24 @@ verification for violation/filing events before deciding whether to table them.
 appeared in the official `reserve` (603613 in 2025-06/12, 688110 in 2025-12), so official
 considers them eligible; only their ranking is disputed.
 
-## 3. Before/after the blacklist went live
+## 3. Current metrics (after the data-bug correction + 1-entry blacklist)
 
-| Period | Add F1 (before→after) | Reserve F1 (before→after) |
-|--------|-----------------------|---------------------------|
-| 2023-06 | 88% → **92%** | 80% → **88%** |
-| 2023-12 | 80% → **84%** | 64% → **72%** |
-| 2024-06 | 82% → **84%** | 60% → **68%** |
-| 2024-12 | 88% → **92%** | 68% → **76%** |
-| 2025-06 | 86% → **92%** | 64% → **76%** |
-| 2025-12 | 84% → **90%** | 60% → **72%** |
-| 2026-06 | 82% → **86%** | 64% → **72%** |
-| 2026-12 | 84% → **86%** | 60% → **64%** |
+> The earlier "before → after" table attributed a larger gain to the 3-entry blacklist than it
+> actually produced: most of the apparent "false-positive adds" of 601198/600079 were really a
+> **prior-membership data bug**, not names the blacklist had to reject. With the correct prior
+> snapshots, those two names are 留任 (not add candidates at all) and the single remaining
+> blacklist entry is 002555. Current F1:
+
+| Period | Remove F1 | Add F1 | Reserve F1 |
+|--------|-----------|--------|------------|
+| 2023-06 | 96% | 92% | 88% |
+| 2023-12 | 94% | 84% | 72% |
+| 2024-06 | 96% | 82% | 68% |
+| 2024-12 | 96% | 90% | 76% |
+| 2025-06 | 98% | 92% | 76% |
+| 2025-12 | 98% | 92% | 72% |
+| 2026-06 | 96% | 88% | 68% |
+| 2026-12 | 86% | 88% | 64% |
 
 ## 4. Why does reserve accuracy stay low?
 
